@@ -21,8 +21,8 @@ export function prepareForTextAreaTranslation() {
 
     if (!resultRegShorcut) {
         dialog.showErrorBox(
-            'Ошибка регистрации горячих клавиш',
-            `Не удалось зарегистрировать сочетание горячих клавиш ${shortcut}`
+            'Hotkey Registration Error',
+            `Failed to register hotkey combination ${shortcut}`
         );
     }
 }

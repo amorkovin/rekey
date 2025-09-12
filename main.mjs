@@ -22,11 +22,11 @@ app.on('ready', () => {
     tray = new Tray(path.join(__dirname, 'icon.png')); // Замените на путь к вашей иконке
 
     const contextMenu = Menu.buildFromTemplate([
-        {label: 'Общие настройки', click: () => createSettingsWindow()},
-        {label: 'Пропмты', click: () => propmtsSettingWindow()},
-        {label: 'Окно переводчика', click: () => showPreferenceTextareaWindow()},
+        {label: 'General Settings', click: () => createSettingsWindow()},
+        {label: 'Prompts', click: () => propmtsSettingWindow()},
+        {label: 'Translator Window', click: () => showPreferenceTextareaWindow()},
         {
-            label: 'Выход', click: () => {
+            label: 'Exit', click: () => {
                 app.exit();
             }
         }

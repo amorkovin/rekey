@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Настройки переводчика</title>
+    <title>Translator Settings</title>
 
     <!-- Подключение Bootstrap -->
     <link rel="stylesheet" href="node_modules/bootstrap/dist/css/bootstrap.min.css">
@@ -58,35 +58,35 @@
 <body>
 
 <div class="container">
-    <h1 class="text-center mb-4">Настройки переводчика</h1>
+    <h1 class="text-center mb-4">Translator Settings</h1>
 
-    <!-- Горячие клавиши для открытия окна перевода -->
+    <!-- Hotkeys for opening translation window -->
     <div>
-        <label for="shortcut" class="form-label">Горячие клавиши для открытия окна перевода</label>
-        <input type="text" id="shortcut" class="form-control shortcut-input" placeholder="Введите комбинацию клавиш, например Control+Shift+T">
+        <label for="shortcut" class="form-label">Hotkeys for opening translation window</label>
+        <input type="text" id="shortcut" class="form-control shortcut-input" placeholder="Enter key combination, e.g. Control+Shift+T">
     </div>
 
-    <!-- Языки перевода -->
+    <!-- Translation languages -->
     <div>
-        <label class="form-label">Языки перевода</label>
+        <label class="form-label">Translation languages</label>
         <div id="languagesContainer">
-            <!-- Здесь будет заполняться список языков из store -->
+            <!-- Languages list will be populated from store -->
         </div>
 
-        <!-- Кнопка для добавления нового языка -->
+        <!-- Button for adding new language -->
         <div class="d-flex justify-content-center my-2">
             <button class="add-btn" type="button" onclick="addLanguageRow()">&#x2b;</button>
         </div>
     </div>
 
-    <!-- Поле ввода промпта переводчика -->
+    <!-- Translator prompt input field -->
     <div class="mb-4">
-        <label for="translatorPrompt" class="form-label">Промпт переводчика</label>
-        <textarea id="translatorPrompt" class="form-control" rows="4" placeholder="Введите промпт для переводчика"></textarea>
+        <label for="translatorPrompt" class="form-label">Translator prompt</label>
+        <textarea id="translatorPrompt" class="form-control" rows="4" placeholder="Enter prompt for translator"></textarea>
     </div>
 
-    <!-- Кнопка для сохранения настроек -->
-    <button id="saveBtn" class="btn btn-primary save-btn">Сохранить</button>
+    <!-- Save settings button -->
+    <button id="saveBtn" class="btn btn-primary save-btn">Save</button>
 </div>
 
 <!-- Подключение Bootstrap JS -->
@@ -96,62 +96,62 @@
 <script>
     const { ipcRenderer } = require('electron');
 
-    // Функция для удаления строки с языком
+    // Function to remove language row
     function removeLanguageRow(button) {
         const row = button.closest('.language-row');
         row.remove();
     }
 
-    // Функция для добавления новой строки с языком
+    // Function to add new language row
     function addLanguageRow(language = '') {
         const container = document.getElementById('languagesContainer');
         const newRow = document.createElement('div');
         newRow.classList.add('language-row');
         newRow.innerHTML = `
-                <input type="text" class="form-control" placeholder="Введите язык" value="${language}">
+                <input type="text" class="form-control" placeholder="Enter language" value="${language}">
                 <button class="remove-btn ms-2" type="button" onclick="removeLanguageRow(this)">&#x2212;</button>
             `;
         container.appendChild(newRow);
     }
 
-    // Функция для сохранения настроек
+    // Function to save settings
     document.getElementById('saveBtn').addEventListener('click', () => {
         const shortcut = document.getElementById('shortcut').value;
         const prompt = document.getElementById('translatorPrompt').value;
         const languages = Array.from(document.querySelectorAll('.language-row input')).map(input => input.value);
 
         if (!shortcut || !languages.length || !prompt) {
-            alert('Пожалуйста, заполните все поля!');
+            alert('Please fill in all fields!');
             return;
         }
 
-        // Отправляем настройки в основной процесс для сохранения
+        // Send settings to main process for saving
         ipcRenderer.send('save-preferencesTextareaTranslator', { shortcut, languages, prompt });
     });
 
-    // Загрузка настроек из store при загрузке страницы
+    // Load settings from store on page load
     window.onload = function() {
         ipcRenderer.send('load-preferencesTextareaTranslator');
     };
 
-    // Получение настроек из основного процесса
+    // Get settings from main process
     ipcRenderer.on('load-preferencesTextareaTranslator-reply', (event, preferencesTextareaTranslator) => {
         if (preferencesTextareaTranslator) {
             document.getElementById('shortcut').value = preferencesTextareaTranslator.shortcut || '';
             document.getElementById('translatorPrompt').value = preferencesTextareaTranslator.prompt || '';
 
-            // Очищаем контейнер языков перед добавлением новых строк
+            // Clear languages container before adding new rows
             const languagesContainer = document.getElementById('languagesContainer');
-            languagesContainer.innerHTML = '';  // Очищаем контейнер перед добавлением новых языков
+            languagesContainer.innerHTML = '';  // Clear container before adding new languages
 
-            // Добавляем языки
+            // Add languages
             preferencesTextareaTranslator.languages.forEach(language => addLanguageRow(language));
         }
     });
 
-    // Получение сообщения о том, что настройки успешно сохранены
+    // Get message that settings were successfully saved
     ipcRenderer.on('preferencesTextareaTranslator-saved', () => {
-        alert('Настройки успешно сохранены!');
+        alert('Settings saved successfully!');
     });
 </script>
 

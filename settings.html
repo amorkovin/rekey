@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Настройки</title>
+    <title>Settings</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -16,29 +16,29 @@
     </style>
 </head>
 <body>
-<h1>Настройки</h1>
-<label for="apiKey">API ключ OpenAI:</label>
-<input type="text" id="apiKey" placeholder="Введите API ключ">
-<button id="saveButton">Сохранить ключ</button>
+<h1>Settings</h1>
+<label for="apiKey">OpenAI API Key:</label>
+<input type="text" id="apiKey" placeholder="Enter API key">
+<button id="saveButton">Save Key</button>
 <p id="status"></p>
 
 <script>
     const { ipcRenderer } = require('electron');
 
-    // Запрашиваем сохранённый API-ключ при загрузке страницы
+    // Request saved API key on page load
     window.onload = () => {
         ipcRenderer.send('request-api-key');
     };
 
-    // Когда основной процесс отправляет сохранённый API-ключ
+    // When main process sends saved API key
     ipcRenderer.on('send-api-key', (event, apiKey) => {
-        document.getElementById('apiKey').value = apiKey || ''; // Если ключ есть, вставляем его
+        document.getElementById('apiKey').value = apiKey || ''; // If key exists, insert it
     });
 
     document.getElementById('saveButton').addEventListener('click', () => {
         const apiKey = document.getElementById('apiKey').value;
         if (apiKey) {
-            // Отправляем API-ключ в основной процесс
+            // Send API key to main process
             ipcRenderer.send('save-api-key', apiKey);
         }
     });

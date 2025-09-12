@@ -3,17 +3,17 @@ export function getDefaultValues(type) {
         return [
             {
                 shortcut: 'Control+Shift+Alt+U',
-                prompt: 'Переведи следующий текст на украинский язык и верни только перевод. Текст для перевода: %text%'
+                prompt: 'Translate the following text to Ukrainian language and return only the translation. Text to translate: %text%'
             },
             {
                 shortcut: 'Control+Shift+Alt+E',
-                prompt: 'Переведи следующий текст на английский язык и верни только перевод. Текст для перевода: %text%'
+                prompt: 'Translate the following text to English language and return only the translation. Text to translate: %text%'
             }
         ];
     }
 
     if (type === 'api-key-saved') {
-        return 'Ключ успешно сохранен';
+        return 'Key saved successfully';
 
     }
 
@@ -24,13 +24,13 @@ export function getDefaultValues(type) {
             preferencesTextareaTranslator.shortcut = 'Control+Shift+T';
         }
         if (preferencesTextareaTranslator.languages.length === 0) {
-            preferencesTextareaTranslator.languages = ['Английский', 'Украинский', 'Русский'];
+            preferencesTextareaTranslator.languages = ['English', 'Ukrainian', 'Russian'];
         }
         if (preferencesTextareaTranslator.prompt === '') {
-            preferencesTextareaTranslator.prompt = 'Переведи следующий текст на %lang% язык и верни только перевод. Текст для перевода: %text%';
+            preferencesTextareaTranslator.prompt = 'Translate the following text to %lang% language and return only the translation. Text to translate: %text%';
         }
         if (!preferencesTextareaTranslator.selectedLanguage) {
-            preferencesTextareaTranslator.selectedLanguage = 'Английский';
+            preferencesTextareaTranslator.selectedLanguage = 'English';
         }
 
         return preferencesTextareaTranslator;

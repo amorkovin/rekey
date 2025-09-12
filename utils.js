@@ -57,9 +57,9 @@ export async function workWithGPT(prompt, apiKey) {
             }
         );
 
-        // Извлекаем ответ, который прислал ChatGPT
+        // Extract response from ChatGPT
         return response.data.choices[0].message.content;
     } catch (error) {
-        return 'Ошибка при переводе: ' + error.message ;
+        return 'Translation error: ' + error.message ;
     }
 }

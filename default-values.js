@@ -27,7 +27,10 @@ export function getDefaultValues(type) {
             preferencesTextareaTranslator.languages = ['Английский', 'Украинский', 'Русский'];
         }
         if (preferencesTextareaTranslator.prompt === '') {
-            preferencesTextareaTranslator.languages = 'Переведи следующий текст на %lang% язык и верни только перевод. Текст для перевода: %text%';
+            preferencesTextareaTranslator.prompt = 'Переведи следующий текст на %lang% язык и верни только перевод. Текст для перевода: %text%';
+        }
+        if (!preferencesTextareaTranslator.selectedLanguage) {
+            preferencesTextareaTranslator.selectedLanguage = 'Английский';
         }
 
         return preferencesTextareaTranslator;

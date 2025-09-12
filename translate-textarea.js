@@ -13,7 +13,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export function prepareForTextAreaTranslation() {
-    const shortcut = store.get('preferencesTextareaTranslator', { shortcut: '', languages: [], prompt: '' }).shortcut;
+    const shortcut = store.get('preferencesTextareaTranslator', { shortcut: '', languages: [], prompt: '', selectedLanguage: '' }).shortcut;
 
     const resultRegShorcut = globalShortcut.register(shortcut, () => {
         openTranslateWindow();
@@ -52,12 +52,12 @@ export function showPreferenceTextareaWindow() {
 
     // Обрабатываем запрос на загрузку настроек
     ipcMain.on('load-preferencesTextareaTranslator', (event) => {
-        let preferencesTextareaTranslator = store.get('preferencesTextareaTranslator', { shortcut: '', languages: [], prompt: '' });
+        let preferencesTextareaTranslator = store.get('preferencesTextareaTranslator', { shortcut: '', languages: [], prompt: '', selectedLanguage: '' });
 
         if(preferencesTextareaTranslator.shortcut === '' && preferencesTextareaTranslator.languages.length === 0 && preferencesTextareaTranslator.prompt === '') {
             const defaultValues = getDefaultValues('preferencesTextareaTranslator');
             store.set('preferencesTextareaTranslator', defaultValues);
-            preferencesTextareaTranslator = store.get('preferencesTextareaTranslator', { shortcut: '', languages: [], prompt: '' });
+            preferencesTextareaTranslator = store.get('preferencesTextareaTranslator', { shortcut: '', languages: [], prompt: '', selectedLanguage: '' });
         }
 
         event.reply('load-preferencesTextareaTranslator-reply', preferencesTextareaTranslator);
@@ -89,7 +89,7 @@ export function openTranslateWindow() {
     translateWindow.loadFile(path.join(__dirname, 'translate-textarea.html'));
 
     ipcMain.on('load-preferencesTextareaTranslator', (event) => {
-        const preferencesTextareaTranslator = store.get('preferencesTextareaTranslator', { shortcut: '', languages: [], prompt: '' });
+        const preferencesTextareaTranslator = store.get('preferencesTextareaTranslator', { shortcut: '', languages: [], prompt: '', selectedLanguage: '' });
         event.reply('load-preferencesTextareaTranslator-reply', preferencesTextareaTranslator);
     });
 
@@ -103,6 +103,13 @@ export function openTranslateWindow() {
 
         const res = await workWithGPT(prompt, apiKey);
         event.reply('translate-textarea-reply', res);
+    });
+
+    // Обрабатываем сохранение выбранного языка
+    ipcMain.on('save-selected-language', (event, selectedLanguage) => {
+        const currentPreferences = store.get('preferencesTextareaTranslator', { shortcut: '', languages: [], prompt: '', selectedLanguage: '' });
+        currentPreferences.selectedLanguage = selectedLanguage;
+        store.set('preferencesTextareaTranslator', currentPreferences);
     });
 
     translateWindow.on('closed', () => {

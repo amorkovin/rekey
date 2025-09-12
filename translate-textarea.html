@@ -91,11 +91,15 @@
                 // Переключение на предыдущий option
                 if (selectLanguage.selectedIndex > 0) {
                     selectLanguage.selectedIndex -= 1;
+                    // Сохраняем выбранный язык
+                    ipcRenderer.send('save-selected-language', selectLanguage.value);
                 }
             } else if (event.altKey && event.key === 'ArrowDown') {
                 // Переключение на следующий option
                 if (selectLanguage.selectedIndex < selectLanguage.options.length - 1) {
                     selectLanguage.selectedIndex += 1;
+                    // Сохраняем выбранный язык
+                    ipcRenderer.send('save-selected-language', selectLanguage.value);
                 }
             }
 
@@ -159,6 +163,7 @@
     ipcRenderer.on('load-preferencesTextareaTranslator-reply', (event, preferencesTextareaTranslator) => {
         const selectLanguage = document.getElementById('selectLanguage');
         const languages = preferencesTextareaTranslator.languages;
+        const selectedLanguage = preferencesTextareaTranslator.selectedLanguage;
 
         // Очищаем существующие опции
         selectLanguage.innerHTML = '';
@@ -168,7 +173,16 @@
             const option = document.createElement('option');
             option.value = language; // В значение добавляем код языка
             option.textContent = language; // Отображаем имя языка
+            if (language === selectedLanguage) {
+                option.selected = true; // Выбираем сохраненный язык
+            }
             selectLanguage.appendChild(option);
+        });
+
+        // Добавляем обработчик изменения выбранного языка
+        selectLanguage.addEventListener('change', function() {
+            const selectedLanguage = this.value;
+            ipcRenderer.send('save-selected-language', selectedLanguage);
         });
     });
 

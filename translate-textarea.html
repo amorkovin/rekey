@@ -41,6 +41,17 @@
             font-size: 18px;
         }
 
+        .translate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .spinner-border-sm {
+            width: 1rem;
+            height: 1rem;
+            margin-right: 8px;
+        }
+
         #translatedText {
             display: none; /* Скрыть блок по умолчанию */
         }
@@ -67,7 +78,10 @@
     </div>
 
     <!-- Кнопка для отправки текста на перевод -->
-    <button id="translateBtn" class="btn btn-primary translate-btn">Перевести (Command + Enter)</button>
+    <button id="translateBtn" class="btn btn-primary translate-btn">
+        <span id="translateBtnText">Перевести (Command + Enter)</span>
+        <span id="translateBtnSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+    </button>
     <div id="translatedText" class="mt-3 p-3 border rounded bg-light">
         <button id="copyBtn" class="btn btn-secondary btn-sm mt-2">Копировать в буфер обмена (Command+Alt+C)</button>
     </div>
@@ -134,6 +148,28 @@
         }
     });
 
+    // Function to show loading state
+    function showLoadingState() {
+        const translateBtn = document.getElementById('translateBtn');
+        const translateBtnText = document.getElementById('translateBtnText');
+        const translateBtnSpinner = document.getElementById('translateBtnSpinner');
+        
+        translateBtn.disabled = true;
+        translateBtnText.textContent = 'Переводим...';
+        translateBtnSpinner.classList.remove('d-none');
+    }
+
+    // Function to hide loading state
+    function hideLoadingState() {
+        const translateBtn = document.getElementById('translateBtn');
+        const translateBtnText = document.getElementById('translateBtnText');
+        const translateBtnSpinner = document.getElementById('translateBtnSpinner');
+        
+        translateBtn.disabled = false;
+        translateBtnText.textContent = 'Перевести (Command + Enter)';
+        translateBtnSpinner.classList.add('d-none');
+    }
+
     // Function to handle the translation process
     function handleTranslation() {
         const text = document.getElementById('inputText').value;
@@ -143,6 +179,9 @@
             alert('Введите текст для перевода');
             return;
         }
+
+        // Show loading state
+        showLoadingState();
 
         // Send the translation request to the main process
         ipcRenderer.send('translate-textArea', {text, language});
@@ -188,6 +227,9 @@
 
     // Получаем переведенный текст из основного процесса
     ipcRenderer.on('translate-textarea-reply', (event, translatedText) => {
+        // Hide loading state
+        hideLoadingState();
+        
         const translatedTextElement = document.getElementById('translatedText');
         const textContainer = document.createElement('div');
         textContainer.id = 'translatedTextContainer';

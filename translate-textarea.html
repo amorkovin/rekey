@@ -55,6 +55,17 @@
         #translatedText {
             display: none; /* Скрыть блок по умолчанию */
         }
+
+        /* Анимация мигания для блока с переведенным текстом */
+        @keyframes flash {
+            0% { background-color: #d4edda; }
+            50% { background-color: #28a745; }
+            100% { background-color: #d4edda; }
+        }
+
+        .flash-animation {
+            animation: flash 0.6s ease-in-out;
+        }
     </style>
 </head>
 <body>
@@ -124,6 +135,8 @@
                 if (textToCopy) {
                     navigator.clipboard.writeText(textToCopy).then(() => {
                         console.log('Text copied to clipboard');
+                        // Flash the translated text block to indicate successful copy
+                        flashTranslatedText();
                     }).catch(err => {
                         console.error('Error copying text: ', err);
                     });
@@ -141,6 +154,8 @@
         if (textToCopy) {
             navigator.clipboard.writeText(textToCopy).then(() => {
                 console.log('Text copied to clipboard');
+                // Flash the translated text block to indicate successful copy
+                flashTranslatedText();
             }).catch(err => {
                 console.error('Ошибка при копировании текста: ', err);
             });
@@ -169,6 +184,19 @@
         translateBtn.disabled = false;
         translateBtnText.textContent = 'Перевести (Command + Enter)';
         translateBtnSpinner.classList.add('d-none');
+    }
+
+    // Function to flash the translated text block
+    function flashTranslatedText() {
+        const translatedTextElement = document.getElementById('translatedText');
+        
+        // Add flash animation class
+        translatedTextElement.classList.add('flash-animation');
+        
+        // Remove the class after animation completes
+        setTimeout(() => {
+            translatedTextElement.classList.remove('flash-animation');
+        }, 600); // Match the animation duration
     }
 
     // Function to handle the translation process

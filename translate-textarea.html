@@ -135,11 +135,12 @@
     };
 
     document.getElementById('copyBtn').addEventListener('click', () => {
-        const translatedTextElement = document.getElementById('translatedText');
-        const textToCopy = translatedTextElement.textContent.trim();
+        const translatedTextContainer = document.getElementById('translatedTextContainer');
+        const textToCopy = translatedTextContainer ? translatedTextContainer.textContent.trim() : '';
 
         if (textToCopy) {
             navigator.clipboard.writeText(textToCopy).then(() => {
+                console.log('Text copied to clipboard');
             }).catch(err => {
                 console.error('Ошибка при копировании текста: ', err);
             });

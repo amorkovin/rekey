@@ -199,23 +199,15 @@
     function flashTranslatedText() {
         const translatedTextElement = document.getElementById('translatedText');
         
-        console.log('flashTranslatedText called');
-        console.log('translatedTextElement:', translatedTextElement);
-        console.log('display style:', translatedTextElement ? translatedTextElement.style.display : 'element not found');
-        
         // Check if the element is visible
         if (translatedTextElement && translatedTextElement.style.display !== 'none') {
-            console.log('Adding flash animation');
             // Add flash animation class
             translatedTextElement.classList.add('flash-animation');
             
             // Remove the class after animation completes
             setTimeout(() => {
                 translatedTextElement.classList.remove('flash-animation');
-                console.log('Flash animation completed');
             }, 600); // Match the animation duration
-        } else {
-            console.log('Element not visible, cannot flash');
         }
     }
 

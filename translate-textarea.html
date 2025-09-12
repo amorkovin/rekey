@@ -58,13 +58,22 @@
 
         /* Анимация мигания для блока с переведенным текстом */
         @keyframes flash {
-            0% { background-color: #d4edda; }
-            50% { background-color: #28a745; }
-            100% { background-color: #d4edda; }
+            0% { 
+                background-color: #d4edda !important; 
+                transform: scale(1);
+            }
+            50% { 
+                background-color: #28a745 !important; 
+                transform: scale(1.02);
+            }
+            100% { 
+                background-color: #d4edda !important; 
+                transform: scale(1);
+            }
         }
 
         .flash-animation {
-            animation: flash 0.6s ease-in-out;
+            animation: flash 0.6s ease-in-out !important;
         }
     </style>
 </head>
@@ -190,13 +199,24 @@
     function flashTranslatedText() {
         const translatedTextElement = document.getElementById('translatedText');
         
-        // Add flash animation class
-        translatedTextElement.classList.add('flash-animation');
+        console.log('flashTranslatedText called');
+        console.log('translatedTextElement:', translatedTextElement);
+        console.log('display style:', translatedTextElement ? translatedTextElement.style.display : 'element not found');
         
-        // Remove the class after animation completes
-        setTimeout(() => {
-            translatedTextElement.classList.remove('flash-animation');
-        }, 600); // Match the animation duration
+        // Check if the element is visible
+        if (translatedTextElement && translatedTextElement.style.display !== 'none') {
+            console.log('Adding flash animation');
+            // Add flash animation class
+            translatedTextElement.classList.add('flash-animation');
+            
+            // Remove the class after animation completes
+            setTimeout(() => {
+                translatedTextElement.classList.remove('flash-animation');
+                console.log('Flash animation completed');
+            }, 600); // Match the animation duration
+        } else {
+            console.log('Element not visible, cannot flash');
+        }
     }
 
     // Function to handle the translation process

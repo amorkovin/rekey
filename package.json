@@ -9,15 +9,43 @@
   },
   "build": {
     "appId": "com.andreymorkovin.gpttranslator",
+    "productName": "GPT Translator",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!node_modules/**/*",
+      "!dist/**/*",
+      "!build/**/*"
+    ],
     "mac": {
       "category": "public.app-category.utilities",
-      "icon": "build/icon.icns"
+      "icon": "icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    },
+    "dmg": {
+      "title": "GPT Translator",
+      "icon": "icon.png"
     }
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "GPT-powered text translator with hotkey support for macOS",
   "devDependencies": {
     "electron": "^31.7.6",
     "electron-builder": "^25.1.8"

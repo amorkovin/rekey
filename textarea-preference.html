@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Настройки переводчика</title>
+
+    <!-- Подключение Bootstrap -->
+    <link rel="stylesheet" href="node_modules/bootstrap/dist/css/bootstrap.min.css">
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .shortcut-input {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        .language-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .language-row input {
+            flex: 1;
+        }
+        .remove-btn, .add-btn {
+            width: 40px;
+            height: 40px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .add-btn {
+            background-color: #28a745;
+        }
+        .save-btn {
+            width: 100%;
+            padding: 10px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 class="text-center mb-4">Настройки переводчика</h1>
+
+    <!-- Горячие клавиши для открытия окна перевода -->
+    <div>
+        <label for="shortcut" class="form-label">Горячие клавиши для открытия окна перевода</label>
+        <input type="text" id="shortcut" class="form-control shortcut-input" placeholder="Введите комбинацию клавиш, например Control+Shift+T">
+    </div>
+
+    <!-- Языки перевода -->
+    <div>
+        <label class="form-label">Языки перевода</label>
+        <div id="languagesContainer">
+            <!-- Здесь будет заполняться список языков из store -->
+        </div>
+
+        <!-- Кнопка для добавления нового языка -->
+        <div class="d-flex justify-content-center my-2">
+            <button class="add-btn" type="button" onclick="addLanguageRow()">&#x2b;</button>
+        </div>
+    </div>
+
+    <!-- Поле ввода промпта переводчика -->
+    <div class="mb-4">
+        <label for="translatorPrompt" class="form-label">Промпт переводчика</label>
+        <textarea id="translatorPrompt" class="form-control" rows="4" placeholder="Введите промпт для переводчика"></textarea>
+    </div>
+
+    <!-- Кнопка для сохранения настроек -->
+    <button id="saveBtn" class="btn btn-primary save-btn">Сохранить</button>
+</div>
+
+<!-- Подключение Bootstrap JS -->
+<script src="node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Подключение IPC для взаимодействия с основным процессом -->
+<script>
+    const { ipcRenderer } = require('electron');
+
+    // Функция для удаления строки с языком
+    function removeLanguageRow(button) {
+        const row = button.closest('.language-row');
+        row.remove();
+    }
+
+    // Функция для добавления новой строки с языком
+    function addLanguageRow(language = '') {
+        const container = document.getElementById('languagesContainer');
+        const newRow = document.createElement('div');
+        newRow.classList.add('language-row');
+        newRow.innerHTML = `
+                <input type="text" class="form-control" placeholder="Введите язык" value="${language}">
+                <button class="remove-btn ms-2" type="button" onclick="removeLanguageRow(this)">&#x2212;</button>
+            `;
+        container.appendChild(newRow);
+    }
+
+    // Функция для сохранения настроек
+    document.getElementById('saveBtn').addEventListener('click', () => {
+        const shortcut = document.getElementById('shortcut').value;
+        const prompt = document.getElementById('translatorPrompt').value;
+        const languages = Array.from(document.querySelectorAll('.language-row input')).map(input => input.value);
+
+        if (!shortcut || !languages.length || !prompt) {
+            alert('Пожалуйста, заполните все поля!');
+            return;
+        }
+
+        // Отправляем настройки в основной процесс для сохранения
+        ipcRenderer.send('save-preferencesTextareaTranslator', { shortcut, languages, prompt });
+    });
+
+    // Загрузка настроек из store при загрузке страницы
+    window.onload = function() {
+        ipcRenderer.send('load-preferencesTextareaTranslator');
+    };
+
+    // Получение настроек из основного процесса
+    ipcRenderer.on('load-preferencesTextareaTranslator-reply', (event, preferencesTextareaTranslator) => {
+        if (preferencesTextareaTranslator) {
+            document.getElementById('shortcut').value = preferencesTextareaTranslator.shortcut || '';
+            document.getElementById('translatorPrompt').value = preferencesTextareaTranslator.prompt || '';
+
+            // Очищаем контейнер языков перед добавлением новых строк
+            const languagesContainer = document.getElementById('languagesContainer');
+            languagesContainer.innerHTML = '';  // Очищаем контейнер перед добавлением новых языков
+
+            // Добавляем языки
+            preferencesTextareaTranslator.languages.forEach(language => addLanguageRow(language));
+        }
+    });
+
+    // Получение сообщения о том, что настройки успешно сохранены
+    ipcRenderer.on('preferencesTextareaTranslator-saved', () => {
+        alert('Настройки успешно сохранены!');
+    });
+</script>
+
+</body>
+</html>

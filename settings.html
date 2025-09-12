@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Настройки</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        label, input, button {
+            display: block;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+<h1>Настройки</h1>
+<label for="apiKey">API ключ OpenAI:</label>
+<input type="text" id="apiKey" placeholder="Введите API ключ">
+<button id="saveButton">Сохранить ключ</button>
+<p id="status"></p>
+
+<script>
+    const { ipcRenderer } = require('electron');
+
+    // Запрашиваем сохранённый API-ключ при загрузке страницы
+    window.onload = () => {
+        ipcRenderer.send('request-api-key');
+    };
+
+    // Когда основной процесс отправляет сохранённый API-ключ
+    ipcRenderer.on('send-api-key', (event, apiKey) => {
+        document.getElementById('apiKey').value = apiKey || ''; // Если ключ есть, вставляем его
+    });
+
+    document.getElementById('saveButton').addEventListener('click', () => {
+        const apiKey = document.getElementById('apiKey').value;
+        if (apiKey) {
+            // Отправляем API-ключ в основной процесс
+            ipcRenderer.send('save-api-key', apiKey);
+        }
+    });
+
+    ipcRenderer.on('api-key-saved', (event, message) => {
+        document.getElementById('status').innerText = message;
+    });
+</script>
+</body>
+</html>

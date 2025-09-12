@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Перевод текста</title>
+
+    <!-- Подключение Bootstrap -->
+    <link rel="stylesheet" href="node_modules/bootstrap/dist/css/bootstrap.min.css">
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .textarea-container {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .select-container {
+            margin-bottom: 20px;
+        }
+
+        .translate-btn {
+            width: 100%;
+            padding: 10px;
+            font-size: 18px;
+        }
+
+        #translatedText {
+            display: none; /* Скрыть блок по умолчанию */
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 class="text-center mb-4">Перевод текста</h1>
+
+    <!-- Текстовая область для ввода текста -->
+    <div class="textarea-container">
+        <label for="inputText" class="form-label">Введите текст</label>
+        <textarea id="inputText" class="form-control" rows="6"
+                  placeholder="Здесь введите текст для перевода"></textarea>
+    </div>
+
+    <!-- Выпадающий список для выбора языка перевода -->
+    <div class="select-container">
+        <label for="selectLanguage" class="form-label">Выбор перевода (Alt + ↑; Alt + ↓)</label>
+        <select id="selectLanguage" class="form-select">
+            <!-- Языки будут загружены динамически -->
+        </select>
+    </div>
+
+    <!-- Кнопка для отправки текста на перевод -->
+    <button id="translateBtn" class="btn btn-primary translate-btn">Перевести (Command + Enter)</button>
+    <div id="translatedText" class="mt-3 p-3 border rounded bg-light">
+        <button id="copyBtn" class="btn btn-secondary btn-sm mt-2">Копировать в буфер обмена (Command+Alt+C)</button>
+    </div>
+</div>
+
+<!-- Подключение Bootstrap JS -->
+<script src="node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const {ipcRenderer} = require('electron');
+
+    // Запрашиваем сохраненные языки из основного процесса при загрузке страницы
+    window.onload = function () {
+        ipcRenderer.send('load-preferencesTextareaTranslator');
+        document.getElementById('inputText').focus();
+
+        // Добавляем прослушивание горячих клавиш
+        document.addEventListener('keydown', function (event) {
+            const selectLanguage = document.getElementById('selectLanguage');
+            if (event.altKey && event.key === 'ArrowUp') {
+                // Переключение на предыдущий option
+                if (selectLanguage.selectedIndex > 0) {
+                    selectLanguage.selectedIndex -= 1;
+                }
+            } else if (event.altKey && event.key === 'ArrowDown') {
+                // Переключение на следующий option
+                if (selectLanguage.selectedIndex < selectLanguage.options.length - 1) {
+                    selectLanguage.selectedIndex += 1;
+                }
+            }
+
+            if (event.metaKey && event.altKey && event.key === 'c') {
+                const translatedTextElement = document.getElementById('translatedTextContainer');
+                const textToCopy = translatedTextElement ? translatedTextElement.textContent.trim() : '';
+
+                if (textToCopy) {
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        console.log('Text copied to clipboard');
+                    }).catch(err => {
+                        console.error('Error copying text: ', err);
+                    });
+                } else {
+                    alert('Нет текста для копирования');
+                }
+            }
+        });
+    };
+
+    document.getElementById('copyBtn').addEventListener('click', () => {
+        const translatedTextElement = document.getElementById('translatedText');
+        const textToCopy = translatedTextElement.textContent.trim();
+
+        if (textToCopy) {
+            navigator.clipboard.writeText(textToCopy).then(() => {
+            }).catch(err => {
+                console.error('Ошибка при копировании текста: ', err);
+            });
+        } else {
+            alert('Нет текста для копирования');
+        }
+    });
+
+    // Function to handle the translation process
+    function handleTranslation() {
+        const text = document.getElementById('inputText').value;
+        const language = document.getElementById('selectLanguage').value;
+
+        if (text.trim() === '') {
+            alert('Введите текст для перевода');
+            return;
+        }
+
+        // Send the translation request to the main process
+        ipcRenderer.send('translate-textArea', {text, language});
+    }
+
+    // Add event listener for the translate button
+    document.getElementById('translateBtn').addEventListener('click', handleTranslation);
+
+    // Add event listener for the Enter key in the textarea
+    document.getElementById('inputText').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.metaKey) {
+            event.preventDefault(); // Prevent the default action (new line)
+            handleTranslation();
+        }
+    });
+
+    // Получаем языки из основного процесса и заполняем <select>
+    ipcRenderer.on('load-preferencesTextareaTranslator-reply', (event, preferencesTextareaTranslator) => {
+        const selectLanguage = document.getElementById('selectLanguage');
+        const languages = preferencesTextareaTranslator.languages;
+
+        // Очищаем существующие опции
+        selectLanguage.innerHTML = '';
+
+        // Добавляем новые опции
+        languages.forEach(language => {
+            const option = document.createElement('option');
+            option.value = language; // В значение добавляем код языка
+            option.textContent = language; // Отображаем имя языка
+            selectLanguage.appendChild(option);
+        });
+    });
+
+    // Получаем переведенный текст из основного процесса
+    ipcRenderer.on('translate-textarea-reply', (event, translatedText) => {
+        const translatedTextElement = document.getElementById('translatedText');
+        const textContainer = document.createElement('div');
+        textContainer.id = 'translatedTextContainer';
+        textContainer.textContent = translatedText;
+
+        // Clear previous text content but keep the button
+        while (translatedTextElement.firstChild && translatedTextElement.firstChild.id !== 'copyBtn') {
+            translatedTextElement.removeChild(translatedTextElement.firstChild);
+        }
+
+        // Insert the new text content before the button
+        translatedTextElement.insertBefore(textContainer, document.getElementById('copyBtn'));
+        translatedTextElement.style.display = 'block';
+    });
+</script>
+
+</body>
+</html>

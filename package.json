@@ -19,6 +19,7 @@
       "*.html",
       "*.png",
       "icon-tray*.png",
+      "time-left-tray-16.png",
       "node_modules/electron-store/**/*",
       "node_modules/axios/**/*",
       "node_modules/bootstrap/**/*",

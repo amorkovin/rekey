@@ -28,9 +28,9 @@ export function prepareForTranslateAndChange(tray) {
 
 export async function regShortcutAndPrompt(shortcut, prompt, tray, store) {
     const regShortcut = globalShortcut.register(shortcut, async () => {
-        tray.setImage(path.join(__dirname, 'time-left.png'));
+        tray.setImage(path.join(__dirname, 'time-left-tray-16.png'));
         await processAfterShortcut(prompt, store);
-        tray.setImage(path.join(__dirname, 'icon.png'));
+        tray.setImage(path.join(__dirname, 'icon-tray-16.png'));
     });
 
     if (!regShortcut) {

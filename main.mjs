@@ -19,7 +19,7 @@ app.on('ready', () => {
     }
 
     // Создаем иконку в системном трее
-    tray = new Tray(path.join(__dirname, 'icon.png')); // Замените на путь к вашей иконке
+    tray = new Tray(path.join(__dirname, 'icon-tray-16.png')); // Используем маленькую иконку для трея
 
     const contextMenu = Menu.buildFromTemplate([
         {label: 'General Settings', click: () => createSettingsWindow()},

@@ -18,6 +18,7 @@
       "*.js",
       "*.html",
       "*.png",
+      "icon-tray*.png",
       "node_modules/electron-store/**/*",
       "node_modules/axios/**/*",
       "node_modules/bootstrap/**/*",

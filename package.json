@@ -14,10 +14,22 @@
       "output": "dist"
     },
     "files": [
-      "**/*",
-      "!node_modules/**/*",
+      "main.mjs",
+      "*.js",
+      "*.html",
+      "*.png",
+      "node_modules/electron-store/**/*",
+      "node_modules/axios/**/*",
+      "node_modules/bootstrap/**/*",
+      "node_modules/robotjs/**/*",
+      "!node_modules/**/test/**/*",
+      "!node_modules/**/tests/**/*",
+      "!node_modules/**/*.md",
+      "!node_modules/**/*.txt",
       "!dist/**/*",
-      "!build/**/*"
+      "!build/**/*",
+      "!*.md",
+      "!*.log"
     ],
     "mac": {
       "category": "public.app-category.utilities",

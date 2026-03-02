@@ -2,7 +2,7 @@ import {BrowserWindow, dialog, globalShortcut, ipcMain} from 'electron';
 import path from 'path';
 import {fileURLToPath} from "url";
 import Store from "electron-store";
-import {replacePlaceholderGood, workWithGPT} from "./utils.js";
+import {replacePlaceholderGood, workWithGPT, speakText, stopSpeaking} from "./utils.js";
 import {getDefaultValues} from "./default-values.js";
 import {resetShortcuts} from "./main.mjs";
 
@@ -111,6 +111,40 @@ export function openTranslateWindow() {
         currentPreferences.selectedLanguage = selectedLanguage;
         store.set('preferencesTextareaTranslator', currentPreferences);
     });
+
+    // Обрабатываем запрос на озвучивание текста
+    ipcMain.on('speak-text', async (event, data) => {
+        const { text, type } = data;
+        
+        // Останавливаем предыдущее озвучивание если оно есть
+        await stopSpeaking();
+        
+        // Уведомляем о начале озвучивания
+        event.sender.send('speech-started', type);
+        
+        try {
+            // Озвучиваем текст
+            const result = await speakText(text);
+            
+            if (result.success) {
+                // Уведомляем о завершении озвучивания
+                event.sender.send('speech-finished', type);
+            } else {
+                console.error('Ошибка при озвучивании:', result.error);
+                event.sender.send('speech-finished', type);
+            }
+        } catch (error) {
+            console.error('Ошибка при озвучивании текста:', error);
+            event.sender.send('speech-finished', type);
+        }
+    });
+
+    // Обрабатываем запрос на остановку озвучивания
+    ipcMain.on('stop-speaking', async (event) => {
+        await stopSpeaking();
+        event.sender.send('speech-stopped');
+    });
+
 
     translateWindow.on('closed', () => {
         translateWindow = null;

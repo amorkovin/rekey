@@ -12,12 +12,15 @@ export async function delay(ms) {
 }
 
 export async function getHighlightedText() {
+    console.log('[getHighlightedText] Sending Cmd+X...');
     await pressMacShortcut('x', ['command down']);
     await delay(200);
 
-    const selectedText = clipboard.readText()
+    const selectedText = clipboard.readText();
+    console.log('[getHighlightedText] Clipboard content:', JSON.stringify(selectedText));
 
     if (!selectedText) {
+        console.log('[getHighlightedText] Clipboard is empty, aborting.');
         return;
     }
 

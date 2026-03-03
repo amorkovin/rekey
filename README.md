@@ -62,14 +62,35 @@ npm start
 
 После запуска должна появиться иконка в системном трее (macOS menu bar).
 
-## 6) Проверка прав macOS (обязательно для горячих клавиш/вставки)
+## 6) Выдать права macOS (обязательно при разработке)
 
-В проекте эмуляция сочетаний клавиш выполняется через AppleScript (`osascript` + `System Events`).
-Для этого приложению/среде запуска нужны права:
+Эмуляция нажатий клавиш выполняется через AppleScript (`osascript` + `System Events`).
+`osascript` запускается из процесса **Electron**, поэтому macOS проверяет права именно у него — права у терминала не помогут.
 
-- `System Settings` -> `Privacy & Security` -> `Accessibility`
+Без этого при нажатии хоткея возникнет ошибка:
+```
+osascript is not allowed to send keystrokes. (1002)
+```
 
-Если права не выданы, функции копирования/вставки через горячие клавиши (`Cmd+X`, `Cmd+V`) могут не работать.
+> **Только при разработке.** В production-сборке (`npm run dist`) macOS сама покажет системный диалог с запросом прав при первом запуске.
+
+**Как добавить `Electron.app` в Accessibility (один раз после `npm ci`):**
+
+1. Открой `System Settings → Privacy & Security → Accessibility`
+2. Нажми кнопку `+`
+3. В Finder нажми `Cmd+Shift+G` и введи путь:
+   ```
+   <путь-к-проекту>/node_modules/electron/dist
+   ```
+   Например:
+   ```
+   /Users/andreymorkovin/experiments/hotkey-translator-electron/node_modules/electron/dist
+   ```
+4. Выбери `Electron.app` и нажми **Open**
+5. Убедись, что переключатель напротив `Electron.app` **включён**
+6. Перезапусти приложение (`npm start`)
+
+Это нужно сделать один раз. Если переустановить зависимости (`npm ci`), шаги придётся повторить — `node_modules` пересоздаётся и macOS теряет ссылку на старый бинарник.
 
 ## 7) Остановка приложения
 

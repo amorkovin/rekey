@@ -1,9 +1,8 @@
 import {clipboard, globalShortcut, dialog} from "electron";
 import path from "path";
 import {fileURLToPath} from "url";
-import robot from 'robotjs';
 
-import {getHighlightedText, replacePlaceholder, workWithGPT} from "./utils.js";
+import {getHighlightedText, pasteFromClipboard, replacePlaceholder, workWithGPT} from "./utils.js";
 
 import Store from 'electron-store';
 import {getDefaultValues} from "./default-values.js";
@@ -48,14 +47,13 @@ async function processAfterShortcut(prompt) {
 
     const res = await workWithGPT(promptAfterPrepare, apiKey);
 
-    showResult(res);
+    await showResult(res);
 }
 
-function showResult(res) {
+async function showResult(res) {
     // Копируем переведённый текст в буфер обмена
     clipboard.writeText(res);
 
     // Имитируем нажатие Cmd + V для вставки текста
-    robot.keyTap('v', ['command']);
-
+    await pasteFromClipboard();
 }

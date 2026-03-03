@@ -23,7 +23,6 @@
       "node_modules/electron-store/**/*",
       "node_modules/axios/**/*",
       "node_modules/bootstrap/**/*",
-      "node_modules/robotjs/**/*",
       "!node_modules/**/test/**/*",
       "!node_modules/**/tests/**/*",
       "!node_modules/**/*.md",
@@ -39,11 +38,17 @@
       "target": [
         {
           "target": "dmg",
-          "arch": ["x64", "arm64"]
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         },
         {
           "target": "zip",
-          "arch": ["x64", "arm64"]
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         }
       ],
       "hardenedRuntime": true,
@@ -62,12 +67,12 @@
   "description": "GPT-powered text translator with hotkey support for macOS",
   "devDependencies": {
     "electron": "^31.7.6",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "electron-rebuild": "^3.2.9"
   },
   "dependencies": {
     "axios": "^1.7.7",
     "bootstrap": "^5.3.3",
-    "electron-store": "^10.0.0",
-    "robotjs": "^0.6.0"
+    "electron-store": "^10.0.0"
   }
 }

@@ -12,7 +12,6 @@ export async function delay(ms) {
 }
 
 export async function getHighlightedText() {
-    await delay(300);
     await pressMacShortcut('x', ['command down']);
     await delay(200);
 

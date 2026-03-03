@@ -84,13 +84,37 @@ osascript is not allowed to send keystrokes. (1002)
    ```
    Например:
    ```
-   /Users/andreymorkovin/experiments/hotkey-translator-electron/node_modules/electron/dist
+   /Users/your_name/experiments/hotkey-translator-electron/node_modules/electron/dist
    ```
 4. Выбери `Electron.app` и нажми **Open**
 5. Убедись, что переключатель напротив `Electron.app` **включён**
 6. Перезапусти приложение (`npm start`)
 
 Это нужно сделать один раз. Если переустановить зависимости (`npm ci`), шаги придётся повторить — `node_modules` пересоздаётся и macOS теряет ссылку на старый бинарник.
+
+### Проблема: разрешение сбрасывается при каждом запуске
+
+Если переключатель Accessibility для `Electron.app` приходится включать заново при каждом перезапуске приложения — это вызвано флагом карантина (`com.apple.quarantine`), который macOS автоматически проставляет на файлы, установленные через npm.
+
+Из-за этого флага macOS считает бинарник «подозрительным» и сбрасывает TCC-разрешения (Transparency, Consent, and Control) при каждом запуске.
+
+**Решение — снять флаг карантина с `Electron.app`:**
+
+```bash
+xattr -dr com.apple.quarantine /path/to/project/node_modules/electron/dist/Electron.app
+```
+
+Например:
+
+```bash
+xattr -dr com.apple.quarantine /Users/your_name/experiments/hotkey-translator-electron/node_modules/electron/dist/Electron.app
+```
+
+После этого:
+1. Переключи флажок Accessibility для `Electron.app`: выключи и снова включи (один раз)
+2. Перезапусти приложение
+
+Разрешение больше не будет сбрасываться. Если выполнить `npm ci`, команду нужно повторить — `node_modules` пересоздаётся и флаг карантина появляется снова.
 
 ## 7) Остановка приложения
 

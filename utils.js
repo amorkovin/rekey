@@ -12,6 +12,8 @@ export async function delay(ms) {
 }
 
 export async function getHighlightedText() {
+    const { stdout: frontApp } = await execFileAsync('osascript', ['-e', 'tell application "System Events" to get name of first process whose frontmost is true']);
+    console.log('[getHighlightedText] Frontmost app:', frontApp.trim());
     console.log('[getHighlightedText] Sending Cmd+X...');
     await pressMacShortcut('x', ['command down']);
     await delay(200);

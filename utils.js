@@ -33,7 +33,12 @@ export async function pasteFromClipboard() {
 
 async function pressMacShortcut(key, modifiers = []) {
     const modifiersClause = modifiers.length ? ` using {${modifiers.join(', ')}}` : '';
-    const script = `tell application "System Events" to keystroke "${key}"${modifiersClause}`;
+    const script = `
+        tell application "System Events"
+            set frontApp to first process whose frontmost is true
+            tell frontApp to keystroke "${key}"${modifiersClause}
+        end tell
+    `;
     await execFileAsync('osascript', ['-e', script]);
 }
 

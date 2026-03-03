@@ -12,12 +12,28 @@ export async function delay(ms) {
 }
 
 export async function getHighlightedText() {
+    const clipboardBefore = clipboard.readText();
+    console.log('[getHighlightedText] clipboard BEFORE Cmd+X:', JSON.stringify(clipboardBefore));
+
+    const frontmostBefore = await execFileAsync('osascript', ['-e', 'tell application "System Events" to get name of first process whose frontmost is true']);
+    console.log('[getHighlightedText] frontmost app BEFORE delay:', frontmostBefore.stdout.trim());
+
+    await delay(300);
+
+    const frontmostAfter = await execFileAsync('osascript', ['-e', 'tell application "System Events" to get name of first process whose frontmost is true']);
+    console.log('[getHighlightedText] frontmost app AFTER 300ms delay:', frontmostAfter.stdout.trim());
+
     await pressMacShortcut('x', ['command down']);
+    console.log('[getHighlightedText] Cmd+X sent');
+
     await delay(200);
 
     const selectedText = clipboard.readText();
+    console.log('[getHighlightedText] clipboard AFTER Cmd+X:', JSON.stringify(selectedText));
+    console.log('[getHighlightedText] clipboard changed:', clipboardBefore !== selectedText);
 
     if (!selectedText) {
+        console.log('[getHighlightedText] clipboard is empty, returning undefined');
         return;
     }
 
@@ -30,7 +46,20 @@ export async function pasteFromClipboard() {
 
 async function pressMacShortcut(key, modifiers = []) {
     const modifiersClause = modifiers.length ? ` using {${modifiers.join(', ')}}` : '';
-    const script = `tell application "System Events" to keystroke "${key}"${modifiersClause}`;
+    // Use physical key codes for hotkeys so behavior does not depend on current keyboard layout.
+    const keyCodeByLetter = {
+        x: 7,
+        c: 8,
+        v: 9,
+        a: 0,
+        z: 6,
+        y: 16
+    };
+    const normalizedKey = String(key).toLowerCase();
+    const keyCode = keyCodeByLetter[normalizedKey];
+    const script = Number.isInteger(keyCode)
+        ? `tell application "System Events" to key code ${keyCode}${modifiersClause}`
+        : `tell application "System Events" to keystroke "${key}"${modifiersClause}`;
     await execFileAsync('osascript', ['-e', script]);
 }
 

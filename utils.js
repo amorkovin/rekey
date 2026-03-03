@@ -12,7 +12,7 @@ export async function delay(ms) {
 }
 
 export async function getHighlightedText() {
-    await pressMacShortcut('x', ['command down']);
+    await pressMacShortcut('c', ['command down']);
     await delay(200);
 
     const selectedText = clipboard.readText();

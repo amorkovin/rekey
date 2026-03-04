@@ -12,28 +12,13 @@ export async function delay(ms) {
 }
 
 export async function getHighlightedText() {
-    const clipboardBefore = clipboard.readText();
-    console.log('[getHighlightedText] clipboard BEFORE Cmd+X:', JSON.stringify(clipboardBefore));
-
-    const frontmostBefore = await execFileAsync('osascript', ['-e', 'tell application "System Events" to get name of first process whose frontmost is true']);
-    console.log('[getHighlightedText] frontmost app BEFORE delay:', frontmostBefore.stdout.trim());
-
-    await delay(300);
-
-    const frontmostAfter = await execFileAsync('osascript', ['-e', 'tell application "System Events" to get name of first process whose frontmost is true']);
-    console.log('[getHighlightedText] frontmost app AFTER 300ms delay:', frontmostAfter.stdout.trim());
-
+    await delay(800);
     await pressMacShortcut('x', ['command down']);
-    console.log('[getHighlightedText] Cmd+X sent');
-
     await delay(200);
 
     const selectedText = clipboard.readText();
-    console.log('[getHighlightedText] clipboard AFTER Cmd+X:', JSON.stringify(selectedText));
-    console.log('[getHighlightedText] clipboard changed:', clipboardBefore !== selectedText);
 
     if (!selectedText) {
-        console.log('[getHighlightedText] clipboard is empty, returning undefined');
         return;
     }
 

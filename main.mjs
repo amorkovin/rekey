@@ -23,7 +23,7 @@ app.on('ready', () => {
 
     const contextMenu = Menu.buildFromTemplate([
         {label: 'General Settings', click: () => createSettingsWindow()},
-        {label: 'Prompts', click: () => propmtsSettingWindow()},
+        {label: 'Translation settings', click: () => propmtsSettingWindow()},
         {label: 'Translator Window', click: () => showPreferenceTextareaWindow()},
         {
             label: 'Exit', click: () => {

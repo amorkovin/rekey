@@ -107,10 +107,6 @@
                         <label for="prompt" class="form-label">Prompt</label>
                         <textarea class="form-control" id="prompt" rows="3" placeholder="Enter prompt">${setting.prompt}</textarea>
                     </div>
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="showInNewWindow" ${setting.showInNewWindow ? 'checked' : ''}>
-                        <label class="form-check-label" for="showInNewWindow">Show result in new window</label>
-                    </div>
                 `;
             container.appendChild(newBlock);
         });
@@ -137,10 +133,6 @@
                     <label for="prompt" class="form-label">Prompt</label>
                     <textarea class="form-control" id="prompt" rows="3" placeholder="Enter prompt"></textarea>
                 </div>
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" id="showInNewWindow">
-                    <label class="form-check-label" for="showInNewWindow">Show result in new window</label>
-                </div>
             `;
         container.appendChild(newBlock);
     }
@@ -153,8 +145,7 @@
         blocks.forEach(block => {
             const shortcut = block.querySelector('input').value;
             const prompt = block.querySelector('textarea').value;
-            const showInNewWindow = block.querySelector('#showInNewWindow').checked;
-            settings.push({ shortcut, prompt, showInNewWindow });
+            settings.push({ shortcut, prompt });
         });
 
         // Send data to main process

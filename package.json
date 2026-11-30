@@ -18,8 +18,7 @@
       "*.js",
       "*.html",
       "*.png",
-      "icon-tray*.png",
-      "time-left-tray-16.png",
+      "tray*Template*.png",
       "node_modules/electron-store/**/*",
       "node_modules/axios/**/*",
       "node_modules/bootstrap/**/*",
@@ -34,7 +33,7 @@
     ],
     "mac": {
       "category": "public.app-category.utilities",
-      "icon": "icon.png",
+      "icon": "icon.icns",
       "target": [
         {
           "target": "dmg",
@@ -51,14 +50,19 @@
           ]
         }
       ],
+      "identity": "-",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "entitlements": "build/entitlements.mac.plist",
-      "entitlementsInherit": "build/entitlements.mac.plist"
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSAppleEventsUsageDescription": "GPT Translator sends keystrokes via System Events to copy the selected text and paste the translation."
+      }
     },
     "dmg": {
       "title": "GPT Translator",
-      "icon": "icon.png"
+      "icon": "icon.icns"
     }
   },
   "keywords": [],
@@ -66,8 +70,8 @@
   "license": "ISC",
   "description": "GPT-powered text translator with hotkey support for macOS",
   "devDependencies": {
-    "electron": "^31.7.6",
-    "electron-builder": "^25.1.8",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "electron-rebuild": "^3.2.9"
   },
   "dependencies": {

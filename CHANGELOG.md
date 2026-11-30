@@ -28,4 +28,4 @@ Getting the app working again on macOS 27.
 
 ## Earlier
 
-See `git log` up to commit `704aaa0`: the initial app, the move from robotjs to AppleScript keystroke emulation, text-to-speech in the translation window, and tuning of the keystroke delays.
+See `git log` up to commit `7b34073` ("rename menu item … Translation Window"): the initial app, the move from robotjs to AppleScript keystroke emulation, text-to-speech in the translation window, and tuning of the keystroke delays.

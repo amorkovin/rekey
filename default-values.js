@@ -18,21 +18,11 @@ export function getDefaultValues(type) {
     }
 
     if (type === "preferencesTextareaTranslator") {
-        const preferencesTextareaTranslator = {};
-
-        if (!preferencesTextareaTranslator.shortcut) {
-            preferencesTextareaTranslator.shortcut = 'Control+Shift+T';
-        }
-        if (preferencesTextareaTranslator.languages.length === 0) {
-            preferencesTextareaTranslator.languages = ['English', 'Ukrainian', 'Russian'];
-        }
-        if (preferencesTextareaTranslator.prompt === '') {
-            preferencesTextareaTranslator.prompt = 'Translate the following text to %lang% language and return only the translation. Text to translate: %text%';
-        }
-        if (!preferencesTextareaTranslator.selectedLanguage) {
-            preferencesTextareaTranslator.selectedLanguage = 'English';
-        }
-
-        return preferencesTextareaTranslator;
+        return {
+            shortcut: 'Control+Shift+T',
+            languages: ['English', 'Ukrainian', 'Russian'],
+            prompt: 'Translate the following text to %lang% language and return only the translation. Text to translate: %text%',
+            selectedLanguage: 'English'
+        };
     }
 }

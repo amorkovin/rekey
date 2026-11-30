@@ -1,4 +1,4 @@
-import {BrowserWindow, globalShortcut, ipcMain} from "electron";
+import {BrowserWindow, ipcMain} from "electron";
 import Store from 'electron-store';
 import {resetShortcuts} from "./main.mjs";
 
@@ -19,16 +19,18 @@ export function propmtsSettingWindow() {
     promptsSettingsWindow.on('closed', () => {
         promptsSettingsWindow = null;
     });
-
-    // Слушаем запрос на получение сохраненных настроек
-    ipcMain.on('request-prompts-settings', (event) => {
-        const savedSettings = store.get('promptsSettings', []); // Получаем настройки из store
-        event.sender.send('load-prompts-settings', savedSettings); // Отправляем настройки в рендерер
-    });
-
-    // Слушаем данные, отправленные из рендерера (HTML-страницы)
-    ipcMain.on('save-prompts-settings', (event, settings) => {
-        store.set('promptsSettings', settings);
-        resetShortcuts(); // Сбрасываем горячие клавиши
-    });
 }
+
+// IPC handlers are registered once at module load, not on every window open.
+
+// Запрос на получение сохраненных настроек
+ipcMain.on('request-prompts-settings', (event) => {
+    const savedSettings = store.get('promptsSettings', []);
+    event.sender.send('load-prompts-settings', savedSettings);
+});
+
+// Сохранение настроек из prompts-settings.html
+ipcMain.on('save-prompts-settings', (event, settings) => {
+    store.set('promptsSettings', settings);
+    resetShortcuts(); // Сбрасываем горячие клавиши
+});

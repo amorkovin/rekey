@@ -64,5 +64,5 @@ npm run dist   # build dmg/zip into dist/ (ad-hoc signed)
 
 - Commit messages: `fix:`, `feat:`, `build:`, `docs:`, `chore:` prefixes, English; split work into logical commits.
 - README, CLAUDE.md, CHANGELOG.md, BACKLOG.md and UI text are in English; code comments mix Russian and English.
-- Work is committed on `master`; remote `origin` = github.com/amorkovin/gpt-translator (private for now, planned to go public). Push only `master` (`git push origin master`) — never `--all`/`--mirror`: local leftovers (`refs/original/`, `claude/*` branches) still carry old author emails. Commit identity is set in the repo config: `Andrey Morkovin <amorkovin@gmail.com>`.
+- Work is committed on `master`; remote `origin` = github.com/amorkovin/gpt-translator (private for now, planned to go public). Push only `master` (`git push origin master`), not `--all`/`--mirror` — temporary local branches (e.g. Claude worktrees `claude/*`) shouldn't end up on GitHub. History was rewritten on 2026-11-30 to remove old work emails from author metadata. Commit identity is set in the repo config: `Andrey Morkovin <amorkovin@gmail.com>`.
 - Push over HTTPS via the GitHub CLI: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin master`.

@@ -1,107 +1,163 @@
-# Project Setup Guide
+# GPT Translator
 
-A step-by-step guide to running the project.
+A macOS menu-bar app that translates or rewrites text with OpenAI via global hotkeys. Built with Electron. It has no Dock icon: you use it from the menu-bar icon and keyboard shortcuts.
 
-## 1) Navigate to the project directory
+## Features
 
-```bash
-cd /Users/andreymorkovin/experiments/hotkey-translator-electron
+### Replace selected text (prompt hotkeys)
+
+Select text in any app and press a hotkey. The app cuts the selection, sends it to OpenAI with the prompt configured for that hotkey, and pastes the result in its place. While the request runs, the menu-bar icon changes to a clock.
+
+Default hotkeys:
+
+| Hotkey | Action |
+|---|---|
+| `Control+Shift+Option+U` | Translate to Ukrainian |
+| `Control+Shift+Option+E` | Translate to English |
+
+Hotkeys and prompts are configurable in **Translation settings**. A prompt uses `%text%` for the selected text.
+
+If something goes wrong (missing permission, OpenAI error), a dialog explains it and the selected text stays in the document.
+
+### Translation window
+
+`Control+Shift+T` opens a window where you type text, pick a target language and translate.
+
+| Shortcut | Action |
+|---|---|
+| `Cmd+Enter` | Translate |
+| `Option+↑` / `Option+↓` | Previous / next language |
+| `Cmd+Option+C` | Copy the translation |
+
+Both the input and the translation can be read aloud (macOS speech). The hotkey, the language list and the prompt (`%text%`, `%lang%`) are configurable in **Translation Window** settings.
+
+### Menu
+
+| Item | Purpose |
+|---|---|
+| General Settings | OpenAI API key |
+| Translation settings | Prompt hotkeys and prompts |
+| Translation Window | Settings of the translation window |
+| Exit | Quit the app |
+
+## Install
+
+1. Build the app (see [Build](#build)) or take an existing build from `dist/`.
+2. Open `dist/GPT Translator-<version>-arm64.dmg` (Apple Silicon) or `dist/GPT Translator-<version>.dmg` (Intel) and drag **GPT Translator** to **Applications**.
+3. Launch it. macOS asks for Accessibility access — click **Open System Settings** and turn on **GPT Translator** (see [macOS permissions](#macos-permissions)).
+4. Menu-bar icon → **General Settings** → enter your OpenAI API key → **Save Key**.
+5. Select some text in TextEdit and press `Control+Shift+Option+E`. On first use macOS asks whether GPT Translator may control **System Events** — allow it.
+
+The build is not notarized. On another Mac, clear the quarantine flag after copying: `xattr -cr "/Applications/GPT Translator.app"`.
+
+## macOS permissions
+
+Replacing selected text works by emulating `Cmd+X` / `Cmd+V` (AppleScript via `osascript` → System Events). macOS allows that only for apps listed in **System Settings → Privacy & Security → Accessibility** (on macOS 27 the list is titled "Device Control and Data Access"). The translation window works without this permission.
+
+Which app needs the permission:
+
+| How you run it | App to allow |
+|---|---|
+| Installed build | `/Applications/GPT Translator.app` |
+| From source (`npm start`) | `<project>/node_modules/electron/dist/Electron.app` — not Terminal |
+
+### After installing a new build
+
+Builds are signed ad hoc, so macOS ties the permission to one specific build. After installing a new build, the old **GPT Translator** entry stays in the list and looks enabled, but no longer applies. Hotkeys then fail with:
+
+```
+osascript is not allowed to send keystrokes. (1002)
 ```
 
-## 2) Check the Node version from `.nvmrc`
+**Fix:** quit the app, select **GPT Translator** in the Accessibility list, remove it with **−**, add `/Applications/GPT Translator.app` again with **+**, make sure it is on, and start the app again. Toggling the switch alone may not be enough.
 
-The required Node version is pinned in `.nvmrc`:
+The same applies to `Electron.app` after `npm ci` or an Electron upgrade: remove it and add it again from `node_modules/electron/dist`.
 
-```bash
-cat .nvmrc
-```
+## Development
 
-Expected value:
-
-```text
-v23.7.0
-```
-
-## 3) Make sure `nvm` is available and switch to the required version
-
-If `nvm` is not available as a command in the current shell session, load it manually:
-
-```bash
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-```
-
-Switch to the version from `.nvmrc`:
+Requirements: macOS, Node from `.nvmrc` (v23.7.0; Node 22 also works) via `nvm`.
 
 ```bash
 nvm use
-```
-
-Verify:
-
-```bash
-node -v
-npm -v
-```
-
-Expected: `node v23.7.0`.
-
-## 4) Install dependencies
-
-```bash
 npm ci
-```
-
-Note: `npm ci` installs dependencies strictly from `package-lock.json` and produces a reproducible installation.
-
-## 5) Start the application
-
-```bash
 npm start
 ```
 
-After launch, an icon should appear in the system tray (macOS menu bar).
+The app appears in the menu bar. Stop it with `Ctrl+C` in the terminal. Grant Accessibility to `Electron.app` as described above.
 
-## 6) Grant macOS permissions (required during development)
+Quit the installed GPT Translator before running from source, and vice versa: both register the same global hotkeys.
 
-Keystroke emulation is performed via AppleScript (`osascript` + `System Events`).
-`osascript` is launched from the **Electron** process, so macOS checks permissions on Electron — granting permissions to the terminal will not help.
+There are no automated tests or linters; check changes by running the app.
 
-Without this, pressing a hotkey will produce the following error:
-```
-osascript is not allowed to send keystrokes. (1002)
-```
+### Build
 
-> **Development only.** In a production build (`npm run dist`) macOS will automatically show a system dialog requesting permissions on first launch.
-
-**How to add `Electron.app` to Accessibility (once after `npm ci`):**
-
-1. Open `System Settings → Privacy & Security → Accessibility`
-2. Click the `+` button
-3. In Finder press `Cmd+Shift+G` and enter the path:
-   ```
-   <path-to-project>/node_modules/electron/dist
-   ```
-   For example:
-   ```
-   /Users/andreymorkovin/experiments/hotkey-translator-electron/node_modules/electron/dist
-   ```
-4. Select `Electron.app` and click **Open**
-5. Make sure the toggle next to `Electron.app` is **enabled**
-6. Restart the application (`npm start`)
-
-This only needs to be done once. If you reinstall dependencies (`npm ci`), you will need to repeat these steps — `node_modules` is recreated and macOS loses the reference to the old binary.
-
-### Potential issue: hotkeys not working after `npm start`
-
-Even if `Electron.app` is already added to Accessibility, macOS sometimes fails to recognize the permissions when launched via `npm start`. As a result, hotkeys that cut the selected text and paste its translation do not fire, and the following error appears in the console:
-
-```
-osascript is not allowed to send keystrokes. (1002)
+```bash
+npm run dist
 ```
 
-**Fix:** go to `System Settings → Privacy & Security → Accessibility`, disable the toggle next to `Electron.app`, then enable it again. After that, restart the application.
+Produces in `dist/`: `.dmg` and `.zip` for Apple Silicon (`arm64`) and Intel, plus unpacked apps in `dist/mac-arm64/` and `dist/mac/`.
 
-## 7) Stopping the application
+Signing is ad hoc (`"identity": "-"` in `package.json`) with hardened runtime and the entitlements in `build/entitlements.mac.plist`. There is no Developer ID signing or notarization. To verify a build:
 
-If the application was started from the terminal, stop it with `Ctrl+C` in the same terminal window.
+```bash
+codesign --verify --deep --strict "dist/mac-arm64/GPT Translator.app"
+```
+
+Electron 45+ downloads its binary on the first `npm start` rather than during `npm install`.
+
+### Icons
+
+The app icon and the menu-bar icons are drawn by Swift scripts:
+
+```bash
+swift scripts/draw-tray-icons.swift .              # trayTemplate*.png, trayBusyTemplate*.png
+swift scripts/draw-icon.swift /tmp/icon-1024.png   # app icon source
+```
+
+For the app icon, resize the 1024 px PNG into `icon_new.iconset/` (16–512 px at @1x and @2x, e.g. with `sips -z`), then run `iconutil -c icns icon_new.iconset -o icon.icns` and copy the 1024 px PNG to `icon.png`. Menu-bar icons are macOS template images (black on transparent), so macOS recolors them for light and dark menu bars.
+
+## Settings and data
+
+Settings are stored in:
+
+```
+~/Library/Application Support/hotkey-translator-electron/config.json
+```
+
+The file is outside the app, so it survives reinstalling, and it is shared by the installed app and `npm start`. Delete the folder (with the app closed) to reset everything to defaults.
+
+| Key | Content |
+|---|---|
+| `openAiApiKey` | OpenAI API key — currently stored as plain text (encryption is planned, see [BACKLOG.md](BACKLOG.md)) |
+| `promptsSettings` | Prompt hotkeys: `[{ shortcut, prompt }]` |
+| `preferencesTextareaTranslator` | Translation window: `{ shortcut, languages, prompt, selectedLanguage }` |
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Dialog "GPT Translator needs Accessibility access", `(1002)` | Permission missing or tied to an older build — see [After installing a new build](#after-installing-a-new-build). |
+| `-1743` / not authorized to send Apple events | Allow GPT Translator → System Events in **Privacy & Security → Automation**. |
+| `429 (insufficient_quota)` | The OpenAI account is out of credits. Top up the balance at platform.openai.com. |
+| `401 (invalid_api_key)` | Wrong or revoked API key — enter a new one in General Settings. |
+| Hotkey does nothing, no dialog | Nothing was selected, or another running instance (installed vs. `npm start`) owns the hotkey. |
+| "Failed to register hotkey combination" | The shortcut is taken by another app or the other instance of GPT Translator. |
+| "Malware Blocked" for `Electron.app` | Happened with Electron 31 on macOS 27; the project now uses Electron 45. Reinstall with `npm ci`. |
+| Two faded files (`.background.tiff`, `.VolumeIcon.icns`) in the dmg window | Normal installer files, visible because Finder shows hidden files (`Cmd+Shift+.`). |
+
+## Project structure
+
+| File | Role |
+|---|---|
+| `main.mjs` | Entry point: menu-bar icon and menu, Accessibility prompt, hotkey registration |
+| `shortcut-prompt.js` | Prompt hotkeys: cut selection → OpenAI → paste, error dialogs |
+| `translate-textarea.js` + `translate-textarea.html` | Translation window and its hotkey, text-to-speech |
+| `textarea-preference.html` | Translation window settings |
+| `prompts-settings.js` + `.html` | Prompt hotkey settings |
+| `settings.js` + `.html` | API key settings |
+| `utils.js` | Keystroke emulation, clipboard, OpenAI requests, speech |
+| `default-values.js` | Default hotkeys, prompts and languages |
+| `build/entitlements.mac.plist` | Hardened-runtime entitlements |
+| `scripts/` | Icon drawing scripts |
+
+See also [CHANGELOG.md](CHANGELOG.md) and [BACKLOG.md](BACKLOG.md).

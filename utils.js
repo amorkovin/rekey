@@ -12,13 +12,25 @@ export async function delay(ms) {
 }
 
 export async function getHighlightedText() {
-    await delay(800);
-    await pressMacShortcut('x', ['command down']);
-    await delay(200);
+    // Clear the clipboard first so that "nothing selected" is detectable instead of
+    // silently translating whatever was on the clipboard before.
+    // NB: since Electron 45 clipboard.readText()/writeText() return Promises — always await them.
+    const previousClipboard = await clipboard.readText();
+    clipboard.clear();
 
-    const selectedText = clipboard.readText();
+    try {
+        await delay(800);
+        await pressMacShortcut('x', ['command down']);
+        await delay(200);
+    } catch (error) {
+        await clipboard.writeText(previousClipboard);
+        throw error;
+    }
+
+    const selectedText = await clipboard.readText();
 
     if (!selectedText) {
+        await clipboard.writeText(previousClipboard);
         return;
     }
 
@@ -45,7 +57,13 @@ async function pressMacShortcut(key, modifiers = []) {
     const script = Number.isInteger(keyCode)
         ? `tell application "System Events" to key code ${keyCode}${modifiersClause}`
         : `tell application "System Events" to keystroke "${key}"${modifiersClause}`;
-    await execFileAsync('osascript', ['-e', script]);
+    try {
+        await execFileAsync('osascript', ['-e', script]);
+    } catch (error) {
+        // Surface osascript's own message, e.g. "osascript is not allowed to send keystrokes. (1002)"
+        const message = (error.stderr || error.message || '').trim();
+        throw new Error(message, {cause: error});
+    }
 }
 
 export function replacePlaceholder(str, value) {
@@ -57,7 +75,17 @@ export function replacePlaceholderGood(text, placeholder, value) {
     return text.replace(placeholderPattern, value);
 }
 
+// Returns the model's answer, or an error string (used by the translation window, which shows it as text).
 export async function workWithGPT(prompt, apiKey) {
+    try {
+        return await requestGPT(prompt, apiKey);
+    } catch (error) {
+        return 'Translation error: ' + error.message;
+    }
+}
+
+// Returns the model's answer; throws on failure (used by the hotkey flow so errors are never pasted into the document).
+export async function requestGPT(prompt, apiKey) {
     const apiUrl = 'https://api.openai.com/v1/chat/completions';
     let messages = [
         {
@@ -88,8 +116,20 @@ export async function workWithGPT(prompt, apiKey) {
         // Extract response from ChatGPT
         return response.data.choices[0].message.content;
     } catch (error) {
-        return 'Translation error: ' + error.message ;
+        throw new Error(formatOpenAiError(error), {cause: error});
     }
+}
+
+// Adds OpenAI's own error code/message (e.g. insufficient_quota vs rate_limit_exceeded for HTTP 429)
+function formatOpenAiError(error) {
+    const apiError = error.response?.data?.error;
+    if (!apiError) {
+        return error.message;
+    }
+
+    const status = error.response.status;
+    const code = apiError.code || apiError.type;
+    return `${status}${code ? ` (${code})` : ''}: ${apiError.message || error.message}`;
 }
 
 // Функция для озвучивания текста с использованием встроенных возможностей macOS

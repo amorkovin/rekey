@@ -1,4 +1,4 @@
-import {app, Tray, Menu, globalShortcut, ipcMain} from 'electron';
+import {app, Tray, Menu, globalShortcut, ipcMain, systemPreferences} from 'electron';
 import path from 'path';
 import {fileURLToPath} from 'url';
 
@@ -16,10 +16,16 @@ app.on('ready', () => {
     // Скрываем иконку из Dock (только для macOS)
     if (process.platform === 'darwin') {
         app.dock.hide();
+
+        // Hotkey translation emulates Cmd+X / Cmd+V, which needs Accessibility access.
+        // Passing `true` makes macOS show its own prompt and adds the app to the Accessibility list.
+        if (!systemPreferences.isTrustedAccessibilityClient(false)) {
+            systemPreferences.isTrustedAccessibilityClient(true);
+        }
     }
 
     // Создаем иконку в системном трее
-    tray = new Tray(path.join(__dirname, 'icon-tray-16.png')); // Используем маленькую иконку для трея
+    tray = new Tray(path.join(__dirname, 'trayTemplate.png')); // Template image: macOS recolors it for light/dark menu bar, @2x picked up automatically
 
     const contextMenu = Menu.buildFromTemplate([
         {label: 'General Settings', click: () => createSettingsWindow()},

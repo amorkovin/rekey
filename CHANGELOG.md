@@ -1,6 +1,16 @@
 # Changelog
 
-Notable changes to GPT Translator. Newest first. The app version in `package.json` is still `1.0.0`, so entries are dated.
+Notable changes to Rekey (formerly GPT Translator). Newest first. The app version in `package.json` is still `1.0.0`, so entries are dated.
+
+## 2026-12-01
+
+The app is renamed to Rekey.
+
+### Changed
+
+- The app is renamed from GPT Translator to Rekey: the app bundle is `Rekey.app`, the bundle id is `com.andreymorkovin.rekey`, and the GitHub repo is `amorkovin/rekey`.
+- Settings are kept in the same folder, so the API key and prompts carry over.
+- After installing, delete the old `/Applications/GPT Translator.app`, remove its entry from Accessibility and add Rekey. macOS will ask again for permission to control System Events.
 
 ## 2026-11-30
 

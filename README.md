@@ -1,6 +1,6 @@
-# GPT Translator
+# Rekey
 
-A macOS menu-bar app that translates or rewrites text with OpenAI via global hotkeys. Built with Electron. It has no Dock icon: you use it from the menu-bar icon and keyboard shortcuts.
+Rekey is a macOS menu-bar app (no Dock icon) built with Electron. Each hotkey has its own prompt: pressing it cuts the selected text, sends it to OpenAI with that prompt, and pastes the rewritten text back in place. A separate hotkey opens a translation window.
 
 ## Features
 
@@ -43,12 +43,12 @@ Both the input and the translation can be read aloud (macOS speech). The hotkey,
 ## Install
 
 1. Build the app (see [Build](#build)) or take an existing build from `dist/`.
-2. Open `dist/GPT Translator-<version>-arm64.dmg` (Apple Silicon) or `dist/GPT Translator-<version>.dmg` (Intel) and drag **GPT Translator** to **Applications**.
-3. Launch it. macOS asks for Accessibility access — click **Open System Settings** and turn on **GPT Translator** (see [macOS permissions](#macos-permissions)).
+2. Open `dist/Rekey-<version>-arm64.dmg` (Apple Silicon) or `dist/Rekey-<version>.dmg` (Intel) and drag **Rekey** to **Applications**.
+3. Launch it. macOS asks for Accessibility access — click **Open System Settings** and turn on **Rekey** (see [macOS permissions](#macos-permissions)).
 4. Menu-bar icon → **General Settings** → enter your OpenAI API key → **Save Key**.
-5. Select some text in TextEdit and press `Control+Shift+Option+E`. On first use macOS asks whether GPT Translator may control **System Events** — allow it.
+5. Select some text in TextEdit and press `Control+Shift+Option+E`. On first use macOS asks whether Rekey may control **System Events** — allow it.
 
-The build is not notarized. On another Mac, clear the quarantine flag after copying: `xattr -cr "/Applications/GPT Translator.app"`.
+The build is not notarized. On another Mac, clear the quarantine flag after copying: `xattr -cr "/Applications/Rekey.app"`.
 
 ## macOS permissions
 
@@ -58,20 +58,22 @@ Which app needs the permission:
 
 | How you run it | App to allow |
 |---|---|
-| Installed build | `/Applications/GPT Translator.app` |
+| Installed build | `/Applications/Rekey.app` |
 | From source (`npm start`) | `<project>/node_modules/electron/dist/Electron.app` — not Terminal |
 
 ### After installing a new build
 
-Builds are signed ad hoc, so macOS ties the permission to one specific build. After installing a new build, the old **GPT Translator** entry stays in the list and looks enabled, but no longer applies. Hotkeys then fail with:
+Builds are signed ad hoc, so macOS ties the permission to one specific build. After installing a new build, the old **Rekey** entry stays in the list and looks enabled, but no longer applies. Hotkeys then fail with:
 
 ```
 osascript is not allowed to send keystrokes. (1002)
 ```
 
-**Fix:** quit the app, select **GPT Translator** in the Accessibility list, remove it with **−**, add `/Applications/GPT Translator.app` again with **+**, make sure it is on, and start the app again. Toggling the switch alone may not be enough.
+**Fix:** quit the app, select **Rekey** in the Accessibility list, remove it with **−**, add `/Applications/Rekey.app` again with **+**, make sure it is on, and start the app again. Toggling the switch alone may not be enough.
 
 The same applies to `Electron.app` after `npm ci` or an Electron upgrade: remove it and add it again from `node_modules/electron/dist`.
+
+Upgrading from GPT Translator: quit and delete `/Applications/GPT Translator.app`, remove **GPT Translator** from the Accessibility list, then install Rekey. Settings carry over.
 
 ## Development
 
@@ -85,7 +87,7 @@ npm start
 
 The app appears in the menu bar. Stop it with `Ctrl+C` in the terminal. Grant Accessibility to `Electron.app` as described above.
 
-Quit the installed GPT Translator before running from source, and vice versa: both register the same global hotkeys.
+Quit the installed Rekey before running from source, and vice versa: both register the same global hotkeys.
 
 There are no automated tests or linters; check changes by running the app.
 
@@ -100,7 +102,7 @@ Produces in `dist/`: `.dmg` and `.zip` for Apple Silicon (`arm64`) and Intel, pl
 Signing is ad hoc (`"identity": "-"` in `package.json`) with hardened runtime and the entitlements in `build/entitlements.mac.plist`. There is no Developer ID signing or notarization. To verify a build:
 
 ```bash
-codesign --verify --deep --strict "dist/mac-arm64/GPT Translator.app"
+codesign --verify --deep --strict "dist/mac-arm64/Rekey.app"
 ```
 
 Electron 45+ downloads its binary on the first `npm start` rather than during `npm install`.
@@ -136,12 +138,12 @@ The file is outside the app, so it survives reinstalling, and it is shared by th
 
 | Symptom | Cause and fix |
 |---|---|
-| Dialog "GPT Translator needs Accessibility access", `(1002)` | Permission missing or tied to an older build — see [After installing a new build](#after-installing-a-new-build). |
-| `-1743` / not authorized to send Apple events | Allow GPT Translator → System Events in **Privacy & Security → Automation**. |
+| Dialog "Rekey needs Accessibility access", `(1002)` | Permission missing or tied to an older build — see [After installing a new build](#after-installing-a-new-build). |
+| `-1743` / not authorized to send Apple events | Allow Rekey → System Events in **Privacy & Security → Automation**. |
 | `429 (insufficient_quota)` | The OpenAI account is out of credits. Top up the balance at platform.openai.com. |
 | `401 (invalid_api_key)` | Wrong or revoked API key — enter a new one in General Settings. |
 | Hotkey does nothing, no dialog | Nothing was selected, or another running instance (installed vs. `npm start`) owns the hotkey. |
-| "Failed to register hotkey combination" | The shortcut is taken by another app or the other instance of GPT Translator. |
+| "Failed to register hotkey combination" | The shortcut is taken by another app or the other instance of Rekey. |
 | "Malware Blocked" for `Electron.app` | Happened with Electron 31 on macOS 27; the project now uses Electron 45. Reinstall with `npm ci`. |
 | Two faded files (`.background.tiff`, `.VolumeIcon.icns`) in the dmg window | Normal installer files, visible because Finder shows hidden files (`Cmd+Shift+.`). |
 

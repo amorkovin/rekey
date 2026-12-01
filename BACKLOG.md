@@ -1,6 +1,6 @@
 # Backlog
 
-Deferred work for GPT Translator. Each item says what the problem is, why it matters, and a proposed approach. Once an item ships, move it to "Done" with the date.
+Deferred work for Rekey. Each item says what the problem is, why it matters, and a proposed approach. Once an item ships, move it to "Done" with the date.
 
 ## Open
 

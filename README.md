@@ -308,3 +308,7 @@ Windows (`ui/`): `settings.html` + `settings-renderer.js`, `translate.html`, `re
 Other: `build/entitlements.mac.plist` (hardened-runtime entitlements), `scripts/` (icon drawing, README screenshots).
 
 See also [CHANGELOG.md](CHANGELOG.md) and [BACKLOG.md](BACKLOG.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Andrey Morkovin

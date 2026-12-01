@@ -67,7 +67,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "description": "Hotkey-driven text rewriting for macOS: send the selected text to an LLM with a per-hotkey prompt and paste the result back",
   "devDependencies": {
     "electron": "^45.5.0",

@@ -59,7 +59,7 @@ npm run dist   # build dmg/zip into dist/ (ad-hoc signed)
 ## Releases and screenshots
 
 - Builds are published as GitHub Releases (`amorkovin/rekey`, README links `releases/latest`). Tag `v<version>` = `version` in `package.json` (bump it for every new release). Upload only `Rekey-<v>-arm64.dmg`, `Rekey-<v>.dmg` (Intel), `Rekey-<v>-arm64-mac.zip`, `Rekey-<v>-mac.zip` from `dist/` (`gh release create v<v> --target master …`); blockmaps and `latest-mac.yml` are for auto-update, which Rekey doesn't have. Build from a committed tree so the tag matches the binaries. Creating a release is outward-facing — only when the user asks.
-- The repo is private until the owner makes it public, so release downloads only work for people with access.
+- The repo is public (since 2026-12-01): anything pushed to `master`, tags and release notes are visible to everyone.
 - README screenshots in `docs/screenshots/` are rendered by `scripts/screenshots/render.sh` (headless Chrome + `stub.js` with sample data, light and dark). Re-run it after visible UI changes; `hero.html` is a mock document window around the real `indicator.html`.
 
 ## Backlog
@@ -74,5 +74,5 @@ npm run dist   # build dmg/zip into dist/ (ad-hoc signed)
 
 - Commit messages: `fix:`, `feat:`, `build:`, `docs:`, `chore:` prefixes, English; split work into logical commits.
 - README, CLAUDE.md, CHANGELOG.md, BACKLOG.md and UI text are in English; code comments mix Russian and English.
-- Work is committed on `master`; remote `origin` = github.com/amorkovin/rekey (private for now, planned to go public). Push only `master` (`git push origin master`), not `--all`/`--mirror` — temporary local branches (e.g. Claude worktrees `claude/*`) shouldn't end up on GitHub. History was rewritten on 2026-11-30 to remove old work emails from author metadata. Commit identity is set in the repo config: `Andrey Morkovin <amorkovin@gmail.com>`.
+- Work is committed on `master`; remote `origin` = github.com/amorkovin/rekey (public since 2026-12-01). Push only `master` (`git push origin master`), not `--all`/`--mirror` — temporary local branches (e.g. Claude worktrees `claude/*`) shouldn't end up on GitHub. History was rewritten on 2026-11-30 to remove old work emails from author metadata. Commit identity is set in the repo config: `Andrey Morkovin <amorkovin@gmail.com>`.
 - Push over HTTPS via the GitHub CLI: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin master`.

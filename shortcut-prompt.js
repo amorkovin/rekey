@@ -35,7 +35,7 @@ export async function regShortcutAndPrompt(shortcut, prompt, tray, store) {
             await processAfterShortcut(prompt);
         } catch (error) {
             // Log only the message: the axios error object carries request headers, including the API key
-            console.error('Hotkey translation failed:', error?.message);
+            console.error('Hotkey request failed:', error?.message);
             await showHotkeyError(error);
         } finally {
             // Always restore the idle icon, even if keystroke emulation or the API call failed
@@ -84,20 +84,20 @@ async function showResult(res) {
 
 async function showHotkeyError(error) {
     const message = error?.message || String(error);
-    let title = 'Translation failed';
+    let title = 'Rekey request failed';
     let detail = message;
     let settingsUrl = null;
 
     if (/1002|not allowed to send keystrokes/i.test(message)) {
-        title = 'GPT Translator needs Accessibility access';
-        detail = 'To cut the selected text and paste the translation, GPT Translator must be allowed in ' +
+        title = 'Rekey needs Accessibility access';
+        detail = 'To cut the selected text and paste the result, Rekey must be allowed in ' +
             'System Settings → Privacy & Security → Accessibility.\n\n' +
             'If it is already listed, turn it off and on again (or remove it with "−" and add it back) — ' +
             'macOS ties the permission to a specific build.\n\n' + message;
         settingsUrl = ACCESSIBILITY_SETTINGS_URL;
     } else if (/-1743|not authori[sz]ed to send apple events/i.test(message)) {
-        title = 'GPT Translator needs permission to control System Events';
-        detail = 'Allow GPT Translator → System Events in ' +
+        title = 'Rekey needs permission to control System Events';
+        detail = 'Allow Rekey → System Events in ' +
             'System Settings → Privacy & Security → Automation.\n\n' + message;
         settingsUrl = AUTOMATION_SETTINGS_URL;
     }

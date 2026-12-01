@@ -38,7 +38,7 @@ app.on('ready', () => {
         }
     ]);
 
-    tray.setToolTip('GPT Translator');
+    tray.setToolTip('Rekey');
     tray.setContextMenu(contextMenu);
 
     prepareForTranslateAndChange(tray);

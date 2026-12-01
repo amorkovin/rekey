@@ -1,6 +1,6 @@
 # Rekey
 
-**AI text actions on a hotkey, in any Mac app.** Select text, press a shortcut — Rekey fixes the grammar, rewrites, translates or explains it with OpenAI and puts the answer right back where you were typing. No copy-pasting into a chat window, no switching apps.
+**AI text actions on a hotkey, in any Mac app.** Select text, press a shortcut — Rekey fixes the grammar, rewrites, translates or explains it with OpenAI, Claude, Gemini or DeepSeek and puts the answer right back where you were typing. No copy-pasting into a chat window, no switching apps.
 
 <p align="center">
   <picture>
@@ -20,7 +20,7 @@
 - **Stays out of the way.** Lives in the menu bar, no Dock icon. A small pill next to the cursor shows what is running; `Esc` cancels.
 - **Careful with your stuff.** On an error your text is left as it was, and the clipboard is restored after a replace — images and rich text included.
 - **A translation window too.** `⌃⇧T` opens it with the selected text already translated.
-- **Your key, your model.** Bring your own OpenAI API key (stored encrypted in the macOS Keychain) and pick the model — `gpt-4o-mini` by default.
+- **Your provider, your key, your model.** Pick OpenAI, Anthropic (Claude), Google (Gemini) or DeepSeek, bring your own API key (stored encrypted in the macOS Keychain) and type any model id — each provider starts with a fast, cheap default.
 
 ## Install
 
@@ -33,10 +33,19 @@
    ```
 
    Or try to open it, click **Done**, and then click **Open Anyway** in **System Settings → Privacy & Security**.
-4. A welcome window walks through the setup: paste your [OpenAI API key](https://platform.openai.com/api-keys), then allow Accessibility (see [macOS permissions](#macos-permissions)).
+4. A welcome window walks through the setup: pick a provider and paste its API key ([OpenAI](https://platform.openai.com/api-keys), [Anthropic](https://console.anthropic.com/settings/keys), [Google AI Studio](https://aistudio.google.com/apikey) or [DeepSeek](https://platform.deepseek.com/api_keys)), then allow Accessibility (see [macOS permissions](#macos-permissions)).
 5. Select some text in TextEdit and press `⌃⌥⇧G`. On first use macOS asks whether Rekey may control **System Events** — allow it.
 
-You need an OpenAI account with API credits; requests are billed by OpenAI to your key. The selected text is sent only to OpenAI, straight from your Mac.
+You need an API account with credits at one of the providers; requests are billed by that provider to your key. The selected text is sent only to the provider chosen in **Settings → General**, straight from your Mac.
+
+| Provider | Default model |
+|---|---|
+| OpenAI | `gpt-4o-mini` |
+| Anthropic (Claude) | `claude-haiku-5-5` |
+| Google (Gemini) | `gemini-3.5-flash-lite` |
+| DeepSeek | `deepseek-flash` (thinking turned off for speed) |
+
+Model ids change often: type another one in the **Model** field (suggestions come from the provider's own list once the key works); clear the field to go back to the default.
 
 To build the app yourself, see [Development](#development).
 
@@ -142,7 +151,7 @@ The menu-bar menu shows the status (ready with the current model, paused or no A
 
 One window with three tabs. Changes are saved as you make them — there is no Save button.
 
-- **General** — OpenAI API key (checked with OpenAI, stored encrypted in the Keychain), model, Open Rekey at login, Show progress next to the cursor, Restore clipboard after replacing text, Play a sound when done, Accessibility status.
+- **General** — AI provider, its API key (checked with the provider, stored encrypted in the Keychain) and model (any id, with a default per provider). Each provider keeps its own key and model, so switching back and forth needs no re-typing. Then Open Rekey at login, Show progress next to the cursor, Restore clipboard after replacing text, Play a sound when done, Accessibility status.
 - **Actions** — the list of actions and their settings.
 - **Translator** — translation window shortcut, previous/next language keys, languages and prompt.
 
@@ -151,7 +160,7 @@ One window with three tabs. Changes are saved as you make them — there is no S
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/general-dark.png">
-        <img src="docs/screenshots/general-light.png" alt="Settings → General: OpenAI API key connected, model, behavior switches and Accessibility status">
+        <img src="docs/screenshots/general-light.png" alt="Settings → General: provider, API key connected, model, behavior switches and Accessibility status">
       </picture>
     </td>
     <td>
@@ -256,8 +265,9 @@ The file is outside the app, so it survives reinstalling, and it is shared by th
 | Key | Content |
 |---|---|
 | `apiKeys` | OpenAI API key encrypted with Electron `safeStorage` (Keychain): `app` written by the installed build, `dev` by `npm start` |
+| `providerKeys` | The other providers' keys, same format: `{ anthropic: { app, dev }, google: …, deepseek: … }` |
 | `actions` | Actions: `[{ id, name, shortcut, prompt, mode, enabled }]`, `mode` is `replace`, `copy` or `window` |
-| `general` | `{ model, showIndicator, restoreClipboard, playSound }` |
+| `general` | `{ provider, models, model, showIndicator, restoreClipboard, playSound }` — `provider` is `openai`, `anthropic`, `google` or `deepseek`; `models` maps a provider to the model typed in Settings (missing = default); `model` mirrors the OpenAI model for older builds |
 | `preferencesTextareaTranslator` | Translation window: `{ shortcut, languages, prompt, selectedLanguage, switchPrev, switchNext }` |
 | `paused` | `true` while Rekey is paused from the menu |
 | `onboardingDone` | The welcome window was finished |
@@ -273,9 +283,10 @@ Older builds kept the key as plain text in `openAiApiKey`; it is encrypted and r
 |---|---|
 | "Needs Accessibility access" / dialog with `(1002)` | Permission missing or tied to an older build — see [After installing a new build](#after-installing-a-new-build). |
 | `-1743` / not authorized to send Apple events | Allow Rekey → System Events in **Privacy & Security → Automation**. |
-| `429 (insufficient_quota)` | The OpenAI account is out of credits. Top up the balance at platform.openai.com. |
-| "API key rejected", `401 (invalid_api_key)` | Wrong or revoked API key — enter a new one in **Settings → General**. |
-| "Add an OpenAI API key" right after installing a new build | Keychain access was denied — see [Keychain prompt after a new build](#keychain-prompt-after-a-new-build), then enter the key again. |
+| "… out of credit", `429 (insufficient_quota)`, `402` | The provider account is out of credits. Top up the balance in its console. |
+| "API key rejected", `401 (invalid_api_key)` | Wrong or revoked API key — enter a new one in **Settings → General** (the key belongs to the provider selected there). |
+| "Model not available" | The model id is wrong, retired or not open to your key — pick one from the suggestions in **Settings → General → Model**, or clear the field for the default. |
+| "Add your … API key" right after installing a new build | Keychain access was denied — see [Keychain prompt after a new build](#keychain-prompt-after-a-new-build), then enter the key again. |
 | "Select some text first" | Nothing was selected, or the app didn't put the selection on the clipboard. |
 | Shortcut does nothing, no indicator | Rekey is paused, the action is turned off, or another running instance (installed vs. `npm start`) owns the shortcut. |
 | "couldn’t be registered" under a shortcut | The shortcut is taken by another app or the other instance of Rekey — pick a different one. |
@@ -291,17 +302,18 @@ Main process (repo root):
 | `main.mjs` | Entry point: startup, Accessibility prompt, wiring between modules |
 | `tray.js` | Menu-bar icon and menu, pause |
 | `shortcuts.js` | Registers the global shortcuts |
-| `shortcut-prompt.js` | Running an action: selection → OpenAI → replace / copy / window, cancel, errors |
+| `shortcut-prompt.js` | Running an action: selection → AI provider → replace / copy / window, cancel, errors |
 | `indicator.js` | Progress indicator next to the cursor |
 | `result-window.js` | "Show in window" result window |
 | `translate-textarea.js` | Translation window and its IPC |
 | `settings.js` | Settings window and its IPC |
 | `onboarding.js` | First-run window |
 | `speech.js` | Text-to-speech IPC (`say`) |
-| `store.js` | Settings storage, migrations, encrypted API key |
+| `store.js` | Settings storage, migrations, encrypted API keys, chosen provider and models |
+| `providers.js` | Requests to OpenAI, Anthropic, Google Gemini and DeepSeek, model lists, error texts |
 | `bus.js` | Events between main-process modules |
-| `utils.js` | Keystroke emulation, clipboard, OpenAI requests, speech, sound |
-| `default-values.js` | Default actions, languages, prompts and models |
+| `utils.js` | Keystroke emulation, clipboard, speech, sound |
+| `default-values.js` | Default actions, languages, prompts; providers with their default models and key links |
 
 Windows (`ui/`): `settings.html` + `settings-renderer.js`, `translate.html`, `result.html`, `onboarding.html`, `indicator.html`; shared `ui.css` (light and dark), `shared.js` (key caps, DOM helpers), `speak.js` (speak buttons).
 

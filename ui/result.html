@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rekey</title>
+    <link rel="stylesheet" href="ui.css">
+    <style>
+        .body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
+        .result {
+            flex: 1; min-height: 0; display: flex; flex-direction: column;
+            background: var(--result-bg); border: 1px solid var(--result-border); border-radius: 10px; overflow: hidden;
+        }
+        .result-text { flex: 1; overflow: auto; padding: 12px 14px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+        .result-bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 4px 8px; border-top: 1px solid var(--result-sep); }
+        .copy { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--result-action); font-weight: 500; }
+        .copy:hover { background: var(--hover); }
+        .footer { display: flex; justify-content: flex-end; gap: 8px; }
+    </style>
+</head>
+<body>
+<div class="window">
+    <div class="titlebar tall" id="title">Result</div>
+    <div class="body">
+        <div class="result">
+            <div class="result-text" id="text" data-selectable aria-live="polite"></div>
+            <div class="result-bar">
+                <button class="icon-btn" id="speak" type="button" aria-label="Speak result"></button>
+                <button class="copy" id="copy" type="button">
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                    <span id="copyLabel">Copy</span>
+                </button>
+            </div>
+        </div>
+        <div class="footer">
+            <button class="btn lg" id="close" type="button">Close<span class="hint">esc</span></button>
+        </div>
+    </div>
+</div>
+<script src="shared.js"></script>
+<script src="speak.js"></script>
+<script>
+    const {ipcRenderer} = require('electron');
+    const textEl = document.getElementById('text');
+
+    function render({title, text}) {
+        document.getElementById('title').textContent = title || 'Result';
+        document.title = title || 'Rekey';
+        textEl.textContent = text || '';
+        document.getElementById('copyLabel').textContent = 'Copy';
+    }
+
+    ipcRenderer.invoke('result:get').then(render);
+    ipcRenderer.on('result-data', (event, data) => render(data));
+
+    const speaker = RekeySpeak.button(document.getElementById('speak'), () => textEl.textContent, 'result');
+
+    async function copy() {
+        await navigator.clipboard.writeText(textEl.textContent);
+        document.getElementById('copyLabel').textContent = 'Copied';
+    }
+
+    document.getElementById('copy').addEventListener('click', copy);
+    document.getElementById('close').addEventListener('click', () => window.close());
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') window.close();
+    });
+    window.addEventListener('beforeunload', () => speaker.stop());
+</script>
+</body>
+</html>

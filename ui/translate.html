@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Translate</title>
+    <link rel="stylesheet" href="ui.css">
+    <style>
+        .body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
+        .pane {
+            flex: 1; min-height: 0; display: flex; flex-direction: column;
+            background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden;
+        }
+        .pane:focus-within { border-color: var(--accent); }
+        .pane textarea {
+            flex: 1; resize: none; border: 0; padding: 12px 14px; font-size: 15px; line-height: 1.5;
+            color: var(--text); background: transparent; outline: none;
+        }
+        .pane textarea::placeholder { color: var(--text-3); }
+        .pane-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 4px 6px 4px 14px; border-top: 1px solid var(--separator); }
+        .result { background: var(--result-bg); border-color: var(--result-border); }
+        .result-text { flex: 1; overflow: auto; padding: 12px 14px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+        .result-text.placeholder { color: var(--text-3); }
+        .result-text.error { color: var(--danger); font-size: 13px; }
+        .result .pane-bar { border-top-color: var(--result-sep); padding-left: 8px; }
+        .copy { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--result-action); font-weight: 500; }
+        .copy:hover:not(:disabled) { background: var(--hover); }
+        .copy:disabled { opacity: .5; }
+        .copy .hint { color: var(--result-action); opacity: .75; font-weight: 400; padding-left: 4px; }
+        .lang-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .switch-hint { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+        .footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+        .working { display: inline-flex; align-items: center; gap: 8px; color: var(--text-3); }
+        @keyframes flash { 50% { box-shadow: 0 0 0 3px var(--result-border); } }
+        .flash { animation: flash .5s ease-in-out; }
+    </style>
+</head>
+<body>
+<div class="window">
+    <div class="titlebar tall">Translate</div>
+
+    <div class="body">
+        <div class="pane">
+            <label for="src" hidden>Text to translate</label>
+            <textarea id="src" aria-label="Text to translate" placeholder="Type or paste text — selected text appears here automatically"></textarea>
+            <div class="pane-bar">
+                <span class="small muted" id="detected"></span>
+                <button class="icon-btn" id="speakSrc" type="button" aria-label="Speak text"></button>
+            </div>
+        </div>
+
+        <div class="lang-row">
+            <div class="segmented lg" role="radiogroup" aria-label="Translate to" id="langs"></div>
+            <span class="switch-hint" aria-label="Option Up or Option Down switches the language">
+                <span class="kbd sm" aria-hidden="true">⌥</span><span class="kbd sm" aria-hidden="true">↑</span><span class="kbd sm" aria-hidden="true">↓</span>
+                <span style="padding-left: 3px" aria-hidden="true">switch</span>
+            </span>
+        </div>
+
+        <div class="pane result">
+            <div class="result-text placeholder" id="result" aria-live="polite" data-selectable>Translation appears here</div>
+            <div class="pane-bar">
+                <button class="icon-btn" id="speakRes" type="button" aria-label="Speak translation"></button>
+                <button class="copy" id="copy" type="button" disabled>
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                    <span id="copyLabel">Copy</span><span class="hint" aria-hidden="true">⌘⌥C</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="footer">
+            <button class="btn lg" id="close" type="button">Close<span class="hint">esc</span></button>
+            <button class="btn lg primary" id="translate" type="button">Translate<span class="hint">⌘↩</span></button>
+        </div>
+    </div>
+</div>
+
+<script src="shared.js"></script>
+<script src="speak.js"></script>
+<script>
+    const {ipcRenderer} = require('electron');
+    const {el} = Rekey;
+
+    const src = document.getElementById('src');
+    const resultEl = document.getElementById('result');
+    const detectedEl = document.getElementById('detected');
+    const copyBtn = document.getElementById('copy');
+    const translateBtn = document.getElementById('translate');
+
+    let languages = [];
+    let selected = '';
+    let translation = '';      // last successful translation
+    let translatedFor = null;  // {text, language} it belongs to
+    let requestId = 0;
+
+    const speakSrc = RekeySpeak.button(document.getElementById('speakSrc'), () => src.value, 'input');
+    const speakRes = RekeySpeak.button(document.getElementById('speakRes'), () => translation, 'translated');
+
+    function renderLanguages() {
+        const group = document.getElementById('langs');
+        group.textContent = '';
+        if (!languages.length) {
+            group.appendChild(el('a', {href: '#', onclick: e => { e.preventDefault(); ipcRenderer.send('translator:open-settings'); }, text: 'Add languages in Settings'}));
+            return;
+        }
+        languages.forEach(language => {
+            const on = language === selected;
+            group.appendChild(el('button', {
+                type: 'button',
+                role: 'radio',
+                'aria-checked': on ? 'true' : 'false',
+                tabindex: on ? '0' : '-1',
+                onclick: () => selectLanguage(language),
+                text: language
+            }));
+        });
+    }
+
+    function selectLanguage(language) {
+        if (!language || language === selected) return;
+        selected = language;
+        ipcRenderer.send('translator:select-language', language);
+        renderLanguages();
+        // Switching the language re-translates what is already translated
+        if (translatedFor && src.value.trim()) translate();
+    }
+
+    function stepLanguage(delta) {
+        const index = languages.indexOf(selected);
+        const next = languages[index + delta];
+        if (next) selectLanguage(next);
+    }
+
+    function showResult({text, error, working}) {
+        resultEl.classList.toggle('placeholder', !text && !error && !working);
+        resultEl.classList.toggle('error', !!error);
+        resultEl.textContent = '';
+        if (working) {
+            resultEl.appendChild(el('span', {class: 'working'}, [spinner(), 'Translating…']));
+        } else if (error) {
+            resultEl.textContent = error;
+        } else {
+            resultEl.textContent = text || 'Translation appears here';
+        }
+        copyBtn.disabled = !translation || !!working || !!error;
+        document.getElementById('copyLabel').textContent = 'Copy';
+        speakRes.refresh();
+    }
+
+    function spinner() {
+        const span = document.createElement('span');
+        span.innerHTML = '<svg class="spin" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke="currentColor" opacity=".25"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor"/></svg>';
+        span.style.display = 'flex';
+        return span;
+    }
+
+    async function translate() {
+        const text = src.value.trim();
+        if (!text) {
+            src.focus();
+            return;
+        }
+        if (!selected) return;
+
+        const id = ++requestId;
+        const language = selected;
+        translation = '';
+        translateBtn.disabled = true;
+        showResult({working: true});
+
+        // Detect the source language next to the translation (doesn't delay it)
+        if (detectedEl.dataset.for !== text) {
+            detectedEl.textContent = '';
+            detectedEl.dataset.for = text;
+            ipcRenderer.invoke('translator:detect', {text}).then(name => {
+                if (detectedEl.dataset.for === text && name) detectedEl.textContent = 'Detected: ' + name;
+            });
+        }
+
+        const reply = await ipcRenderer.invoke('translator:translate', {text, language});
+        if (id !== requestId) return; // a newer request replaced this one
+
+        translateBtn.disabled = false;
+        if (reply.ok) {
+            translation = reply.text;
+            translatedFor = {text, language};
+            showResult({text: translation});
+        } else {
+            translatedFor = null;
+            showResult({error: errorText(reply)});
+        }
+    }
+
+    function errorText(reply) {
+        if (reply.code === 'NO_API_KEY') return 'Add your OpenAI API key in Settings → General.';
+        if (reply.status === 401) return 'OpenAI rejected the API key. Check it in Settings → General.';
+        return 'Translation failed: ' + reply.error;
+    }
+
+    async function copy() {
+        if (!translation) return;
+        await navigator.clipboard.writeText(translation);
+        document.getElementById('copyLabel').textContent = 'Copied';
+        const pane = resultEl.closest('.pane');
+        pane.classList.remove('flash');
+        void pane.offsetWidth;
+        pane.classList.add('flash');
+    }
+
+    src.addEventListener('input', () => {
+        speakSrc.refresh();
+        if (!src.value.trim()) {
+            detectedEl.textContent = '';
+            detectedEl.dataset.for = '';
+        }
+    });
+
+    translateBtn.addEventListener('click', translate);
+    copyBtn.addEventListener('click', copy);
+    document.getElementById('close').addEventListener('click', () => window.close());
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            window.close();
+        } else if (event.metaKey && event.key === 'Enter') {
+            event.preventDefault();
+            translate();
+        } else if (event.altKey && !event.metaKey && event.key === 'ArrowUp') {
+            event.preventDefault();
+            stepLanguage(-1);
+        } else if (event.altKey && !event.metaKey && event.key === 'ArrowDown') {
+            event.preventDefault();
+            stepLanguage(1);
+        } else if (event.metaKey && event.altKey && event.code === 'KeyC') {
+            event.preventDefault();
+            copy();
+        }
+    });
+
+    // Radio group: arrow keys move between languages when it has focus
+    document.getElementById('langs').addEventListener('keydown', event => {
+        if (event.altKey || event.metaKey) return;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            stepLanguage(event.key === 'ArrowLeft' ? -1 : 1);
+            const current = document.querySelector('#langs [aria-checked="true"]');
+            if (current) current.focus();
+        }
+    });
+
+    // Text brought along from the selection when opened with the hotkey
+    ipcRenderer.on('translator-fill', async (event, {text, translate: autoTranslate}) => {
+        await prefsReady;
+        src.value = text;
+        speakSrc.refresh();
+        src.focus();
+        src.setSelectionRange(text.length, text.length);
+        if (autoTranslate) translate();
+    });
+
+    window.addEventListener('beforeunload', () => speakSrc.stop());
+
+    const prefsReady = ipcRenderer.invoke('translator:get').then(prefs => {
+        languages = prefs.languages || [];
+        selected = languages.includes(prefs.selectedLanguage) ? prefs.selectedLanguage : (languages[0] || '');
+        renderLanguages();
+    });
+
+    // The language list may change in Settings while this window is open
+    window.addEventListener('focus', () => {
+        ipcRenderer.invoke('translator:get').then(prefs => {
+            languages = prefs.languages || [];
+            if (!languages.includes(selected)) selected = languages[0] || '';
+            renderLanguages();
+        });
+    });
+
+    src.focus();
+</script>
+</body>
+</html>

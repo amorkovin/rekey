@@ -1,48 +1,53 @@
-import {app, Tray, Menu, globalShortcut, ipcMain, systemPreferences} from 'electron';
-import path from 'path';
-import {fileURLToPath} from 'url';
+import {app, dialog, globalShortcut, ipcMain, shell, systemPreferences} from 'electron';
 
-import {propmtsSettingWindow} from './prompts-settings.js'
-import {prepareForTranslateAndChange} from './shortcut-prompt.js'
-import {prepareForTextAreaTranslation, showPreferenceTextareaWindow} from './translate-textarea.js'
-import {createSettingsWindow} from "./settings.js";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-let tray = null;
+import {createTray, refreshTrayMenu, setTrayBusy} from './tray.js';
+import {registerShortcuts} from './shortcuts.js';
+import {showSettings} from './settings.js';
+import {showOnboarding} from './onboarding.js';
+import {needsOnboarding} from './store.js';
+import {bus} from './bus.js';
+import './speech.js';
 
 app.on('ready', () => {
+    const onboarding = needsOnboarding();
+
     // Скрываем иконку из Dock (только для macOS)
     if (process.platform === 'darwin') {
         app.dock.hide();
 
-        // Hotkey translation emulates Cmd+X / Cmd+V, which needs Accessibility access.
+        // Hotkey actions emulate Cmd+X / Cmd+V, which needs Accessibility access.
         // Passing `true` makes macOS show its own prompt and adds the app to the Accessibility list.
-        if (!systemPreferences.isTrustedAccessibilityClient(false)) {
+        // On the first run the onboarding window asks for it instead.
+        if (!onboarding && !systemPreferences.isTrustedAccessibilityClient(false)) {
             systemPreferences.isTrustedAccessibilityClient(true);
         }
     }
 
-    // Создаем иконку в системном трее
-    tray = new Tray(path.join(__dirname, 'trayTemplate.png')); // Template image: macOS recolors it for light/dark menu bar, @2x picked up automatically
+    createTray();
 
-    const contextMenu = Menu.buildFromTemplate([
-        {label: 'General Settings', click: () => createSettingsWindow()},
-        {label: 'Translation settings', click: () => propmtsSettingWindow()},
-        {label: 'Translation Window', click: () => showPreferenceTextareaWindow()},
-        {
-            label: 'Exit', click: () => {
-                app.exit();
-            }
-        }
-    ]);
+    const failures = registerShortcuts();
+    if (failures.length) {
+        dialog.showErrorBox(
+            'Some shortcuts couldn’t be registered',
+            failures.map(f => `${f.name}: ${f.shortcut}`).join('\n') +
+            '\n\nAnother app may be using them. Pick different ones in Rekey Settings.'
+        );
+    }
 
-    tray.setToolTip('Rekey');
-    tray.setContextMenu(contextMenu);
+    if (onboarding) {
+        showOnboarding();
+    }
+});
 
-    prepareForTranslateAndChange(tray);
-    prepareForTextAreaTranslation();
+bus.on('settings-changed', () => refreshTrayMenu());
+bus.on('busy', busy => setTrayBusy(busy));
+bus.on('open-settings', tab => showSettings(tab));
+
+// Links in the windows open in the default browser (https only)
+ipcMain.on('open-external', (event, url) => {
+    if (typeof url === 'string' && url.startsWith('https://')) {
+        shell.openExternal(url);
+    }
 });
 
 app.on('will-quit', () => {
@@ -50,20 +55,9 @@ app.on('will-quit', () => {
     globalShortcut.unregisterAll();
 });
 
-// Обработка события window-all-closed
+// A menu-bar app keeps running when its windows are closed
 app.on('window-all-closed', () => {
-    // На macOS приложения обычно остаются открытыми даже после закрытия всех окон
     if (process.platform !== 'darwin') {
-        app.quit();  // Завершаем приложение на других платформах
+        app.quit();
     }
 });
-
-ipcMain.on('update-tray-icon', (event, iconName) => {
-    tray.setImage(path.join(__dirname, iconName));
-});
-
-export function resetShortcuts() {
-    globalShortcut.unregisterAll();
-    prepareForTranslateAndChange(tray);
-    prepareForTextAreaTranslation();
-}

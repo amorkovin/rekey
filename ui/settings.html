@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rekey Settings</title>
+    <link rel="stylesheet" href="ui.css">
+    <style>
+        .toolbar { flex: none; display: flex; flex-direction: column; background: var(--toolbar); border-bottom: 1px solid var(--border); -webkit-app-region: drag; }
+        .tabs { display: flex; justify-content: center; gap: 4px; padding: 2px 0 8px; }
+        .tab {
+            -webkit-app-region: no-drag;
+            display: flex; flex-direction: column; align-items: center; gap: 2px;
+            width: 76px; padding: 5px 0 4px; border: 0; border-radius: 6px;
+            background: transparent; color: var(--text-2);
+        }
+        .tab span { font-size: 11px; }
+        .tab:hover { background: var(--hover); }
+        .tab[aria-selected="true"] { color: var(--link); background: var(--pressed); }
+        .tab[aria-selected="true"] span { font-weight: 600; }
+
+        .panel { flex: 1; min-height: 0; display: flex; overflow: auto; }
+
+        /* General */
+        .general { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 16px 64px 20px; max-width: 720px; margin: 0 auto; }
+        .key-field { width: 220px; }
+
+        /* Actions */
+        .actions { flex: 1; display: flex; gap: 16px; padding: 18px 20px 20px; min-height: 0; }
+        .action-list { width: 236px; flex: none; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        .list-title { padding: 8px 12px 6px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+        .options { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 0 6px 6px; overflow: auto; outline: none; }
+        .option {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            height: 36px; padding: 0 8px; border: 0; border-radius: 6px;
+            background: transparent; color: var(--text); text-align: left; flex: none;
+        }
+        .option:hover { background: var(--hover); }
+        .option .name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .option.off .name { color: var(--text-3); font-weight: 400; }
+        .option[aria-selected="true"] { background: var(--accent); color: #fff; }
+        .option[aria-selected="true"] .name { color: #fff; }
+        .options:focus-visible .option[aria-selected="true"] { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+        .editor { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+        .editor .field { width: 260px; }
+        #actName { text-align: right; }
+        .prompt-wrap { flex: 1; min-height: 120px; display: flex; flex-direction: column; gap: 6px; }
+        .prompt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+        .prompt-wrap textarea { flex: 1; min-height: 0; }
+        .prompt-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; }
+
+        /* Shortcut recorder */
+        .recorder {
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            width: 260px; height: 26px; padding: 0 4px 0 2px;
+            border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface);
+        }
+        .recorder.narrow { width: auto; min-width: 120px; }
+        .recorder.recording { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
+        .recorder.problem { border-color: var(--warn); }
+        .rec-button {
+            flex: 1; min-width: 0; height: 22px; display: flex; align-items: center; gap: 3px;
+            padding: 0 6px; border: 0; background: transparent; color: var(--text-3); text-align: left; border-radius: 3px;
+        }
+        .rec-button:focus-visible { outline: none; }
+        .rec-clear {
+            width: 18px; height: 18px; flex: none; border: 0; border-radius: 50%;
+            background: var(--switch-off); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0;
+        }
+        .rec-clear:disabled { visibility: hidden; }
+
+        /* Translator */
+        .translator { flex: 1; display: flex; gap: 16px; padding: 16px 20px 20px; min-height: 0; }
+        .translator .left { width: 300px; flex: none; display: flex; flex-direction: column; gap: 14px; }
+        .langs-box { flex: 1; min-height: 120px; overflow: hidden; }
+        .langs { list-style: none; margin: 0; padding: 4px 6px; flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: auto; outline: none; }
+        .lang {
+            display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; flex: none;
+        }
+        .lang:hover { background: var(--hover); }
+        .lang[aria-selected="true"] { background: var(--pressed); }
+        .langs:focus-visible .lang[aria-selected="true"] { outline: 3px solid var(--focus); outline-offset: -1px; }
+        .lang .grip { color: var(--icon-muted); display: flex; cursor: grab; }
+        .lang .lang-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lang input { flex: 1; height: 24px; }
+        .lang.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+        .lang.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+        .lang.dragging { opacity: .4; }
+        .translator .right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+        .translator .right textarea { flex: 1; min-height: 120px; }
+        .vars { display: flex; gap: 4px; align-items: baseline; font-size: 11px; color: var(--text-3); }
+
+        /* Try dialog */
+        dialog {
+            width: 480px; padding: 0; border: 1px solid var(--border); border-radius: 12px;
+            background: var(--bg); color: var(--text); box-shadow: 0 20px 50px rgba(0, 0, 0, .3);
+        }
+        dialog::backdrop { background: rgba(0, 0, 0, .25); }
+        .dialog-body { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 18px; }
+        .dialog-body h2 { margin: 0; font-size: 13px; font-weight: 600; }
+        .dialog-body textarea { height: 96px; }
+        .try-result {
+            min-height: 72px; max-height: 180px; overflow: auto; padding: 10px 12px; border-radius: 8px;
+            background: var(--result-bg); border: 1px solid var(--result-border); white-space: pre-wrap; line-height: 1.5;
+        }
+        .try-result.placeholder { color: var(--text-3); }
+        .try-result.error { color: var(--danger); }
+        .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; }
+    </style>
+</head>
+<body>
+<div class="window">
+    <header class="toolbar">
+        <div class="titlebar" id="windowTitle">General</div>
+        <nav class="tabs" role="tablist" aria-label="Settings sections">
+            <button class="tab" role="tab" id="tab-general" aria-controls="panel-general" data-tab="general" type="button">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+                <span>General</span>
+            </button>
+            <button class="tab" role="tab" id="tab-actions" aria-controls="panel-actions" data-tab="actions" type="button">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></svg>
+                <span>Actions</span>
+            </button>
+            <button class="tab" role="tab" id="tab-translator" aria-controls="panel-translator" data-tab="translator" type="button">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>
+                <span>Translator</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- ===================== General ===================== -->
+    <section class="panel" role="tabpanel" id="panel-general" aria-labelledby="tab-general" hidden>
+        <div class="general">
+            <div class="group">
+                <div class="section-label" id="lbl-model">AI model</div>
+                <div class="box" role="group" aria-labelledby="lbl-model">
+                    <div class="row">
+                        <label for="provider">Provider</label>
+                        <select class="popup" id="provider">
+                            <option value="openai">OpenAI</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <label for="apiKey">API key</label>
+                        <div style="display: flex; align-items: center; gap: 10px">
+                            <span class="status" id="keyStatus" aria-live="polite"></span>
+                            <input class="field key-field" id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-proj-…">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <label for="model">Model</label>
+                        <select class="popup" id="model"></select>
+                    </div>
+                </div>
+                <div class="footnote">The key is stored in your Keychain. <a href="https://platform.openai.com/api-keys">Get an API key</a></div>
+            </div>
+
+            <div class="group">
+                <div class="section-label" id="lbl-behavior">Behavior</div>
+                <div class="box" role="group" aria-labelledby="lbl-behavior">
+                    <div class="row">
+                        <label for="openAtLogin">Open Rekey at login</label>
+                        <input class="sw" id="openAtLogin" type="checkbox" role="switch">
+                    </div>
+                    <div class="row">
+                        <label for="showIndicator">Show progress next to the cursor</label>
+                        <input class="sw" id="showIndicator" type="checkbox" role="switch">
+                    </div>
+                    <div class="row">
+                        <label for="restoreClipboard">Restore clipboard after replacing text</label>
+                        <input class="sw" id="restoreClipboard" type="checkbox" role="switch">
+                    </div>
+                    <div class="row">
+                        <label for="playSound">Play a sound when done</label>
+                        <input class="sw" id="playSound" type="checkbox" role="switch">
+                    </div>
+                </div>
+            </div>
+
+            <div class="group">
+                <div class="section-label" id="lbl-perm">Permissions</div>
+                <div class="box" role="group" aria-labelledby="lbl-perm">
+                    <div class="row">
+                        <div class="row-text">
+                            <span>Accessibility</span>
+                            <span class="small muted">Needed to read and replace selected text</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px">
+                            <span class="status" id="axStatus"></span>
+                            <button class="btn" id="axOpen" type="button" hidden>Open Settings</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== Actions ===================== -->
+    <section class="panel" role="tabpanel" id="panel-actions" aria-labelledby="tab-actions" hidden>
+        <div class="actions">
+            <div class="action-list">
+                <div class="list-title" id="lbl-actions">Actions</div>
+                <div class="options" id="actionList" role="listbox" aria-labelledby="lbl-actions" tabindex="0"></div>
+                <div class="list-bar">
+                    <button id="addAction" type="button" aria-label="Add action">
+                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    </button>
+                    <button id="removeAction" type="button" aria-label="Remove action">
+                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="editor" id="actionEditor">
+                <div class="group">
+                    <div class="box">
+                        <div class="row">
+                            <label for="actName">Name</label>
+                            <input class="field" id="actName" type="text" spellcheck="false">
+                        </div>
+                        <div class="row">
+                            <span id="lbl-shortcut">Shortcut</span>
+                            <div id="actShortcut"></div>
+                        </div>
+                        <div class="row">
+                            <span id="lbl-result">Result</span>
+                            <div class="segmented" id="actMode" role="radiogroup" aria-labelledby="lbl-result">
+                                <button type="button" role="radio" data-mode="replace">Replace selection</button>
+                                <button type="button" role="radio" data-mode="copy">Copy to clipboard</button>
+                                <button type="button" role="radio" data-mode="window">Show in window</button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label for="actEnabled">Enabled</label>
+                            <input class="sw" id="actEnabled" type="checkbox" role="switch">
+                        </div>
+                    </div>
+                    <div class="warning-text" id="actWarning" role="alert" hidden></div>
+                </div>
+
+                <div class="prompt-wrap">
+                    <div class="prompt-head">
+                        <label for="actPrompt" style="font-weight: 600">Prompt</label>
+                        <span class="small muted">Selected text goes into <code>%text%</code></span>
+                    </div>
+                    <textarea class="textarea" id="actPrompt" spellcheck="false"></textarea>
+                    <div class="prompt-foot">
+                        <span class="small muted" id="modelNote">Uses the model from General</span>
+                        <button class="btn" id="tryAction" type="button">Try on sample text…</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== Translator ===================== -->
+    <section class="panel" role="tabpanel" id="panel-translator" aria-labelledby="tab-translator" hidden>
+        <div class="translator">
+            <div class="left">
+                <div class="group">
+                    <div class="section-label" id="lbl-tw">Translation window</div>
+                    <div class="box" role="group" aria-labelledby="lbl-tw">
+                        <div class="row">
+                            <span id="lbl-openwith">Open with</span>
+                            <div id="trShortcut"></div>
+                        </div>
+                        <div class="row">
+                            <span>Switch language</span>
+                            <span class="keys muted" aria-label="Option Up or Option Down">
+                                <span class="kbd" aria-hidden="true">⌥</span><span class="kbd" aria-hidden="true">↑</span>
+                                <span style="padding: 0 2px" aria-hidden="true">/</span>
+                                <span class="kbd" aria-hidden="true">⌥</span><span class="kbd" aria-hidden="true">↓</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="warning-text" id="trWarning" role="alert" hidden></div>
+                </div>
+
+                <div class="group" style="flex: 1; min-height: 0">
+                    <div class="section-label" id="lbl-langs">Languages</div>
+                    <div class="box langs-box">
+                        <ul class="langs" id="langList" role="listbox" aria-labelledby="lbl-langs" tabindex="0"></ul>
+                        <div class="list-bar">
+                            <button id="addLang" type="button" aria-label="Add language">
+                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                            </button>
+                            <button id="removeLang" type="button" aria-label="Remove language">
+                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                            </button>
+                            <span class="small muted" style="padding: 0 10px">Drag to reorder · double-click to rename</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right">
+                <div class="prompt-head" style="padding-left: 4px">
+                    <label for="trPrompt" class="section-label" style="padding-left: 0">Prompt</label>
+                    <span class="vars">Variables <code>%lang%</code> <code>%text%</code></span>
+                </div>
+                <textarea class="textarea" id="trPrompt" spellcheck="false"></textarea>
+                <div style="display: flex; justify-content: flex-end; padding-top: 4px">
+                    <button class="btn" id="trRestore" type="button">Restore default</button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<dialog id="tryDialog" aria-labelledby="tryTitle">
+    <form method="dialog" class="dialog-body">
+        <h2 id="tryTitle">Try “Action”</h2>
+        <label for="trySample" class="small muted">Sample text</label>
+        <textarea class="textarea" id="trySample" spellcheck="false">In light of the fact that the aforementioned deliverables have not yet been finalised, it would be advisable for us to reconsider the timeline.</textarea>
+        <div class="try-result placeholder" id="tryResult" aria-live="polite" data-selectable>The result appears here</div>
+        <div class="dialog-foot">
+            <button class="btn lg" value="close" type="submit">Close</button>
+            <button class="btn lg primary" id="tryRun" type="button">Run<span class="hint">⌘↩</span></button>
+        </div>
+    </form>
+</dialog>
+
+<script src="shared.js"></script>
+<script src="settings-renderer.js"></script>
+</body>
+</html>

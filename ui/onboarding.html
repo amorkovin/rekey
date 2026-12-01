@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Welcome to Rekey</title>
+    <link rel="stylesheet" href="ui.css">
+    <style>
+        html, body { background: var(--bg-onboarding); }
+        .content { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 18px 72px 0; text-align: center; min-height: 0; }
+        .app-icon { width: 64px; height: 64px; border-radius: 16px; display: block; }
+        .step { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 18px; width: 100%; }
+        h1 { margin: 0; font-size: 24px; font-weight: 700; }
+        .lead { margin: 0; font-size: 14px; color: var(--text-2); max-width: 470px; line-height: 1.5; }
+        .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; padding-top: 18px; }
+        .card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+        .highlight { font-size: 14px; background: var(--selection); padding: 1px 4px; border-radius: 2px; }
+        .key-form { display: flex; flex-direction: column; gap: 6px; width: 380px; padding-top: 18px; text-align: left; }
+        .key-form label { font-size: 12px; font-weight: 600; color: var(--text-2); }
+        .key-form input { height: 32px; padding: 0 10px; border-radius: 7px; font-size: 14px; }
+        .perm { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 440px; margin-top: 18px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; text-align: left; }
+        .footer { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 18px; }
+        .footer .side { width: 160px; display: flex; }
+        .footer .side.right { justify-content: flex-end; }
+        .dots { display: flex; gap: 6px; }
+        .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--switch-off); transition: width .15s; }
+        .dot.on { width: 18px; background: var(--accent-strong); }
+    </style>
+</head>
+<body>
+<div class="window">
+    <div class="titlebar" aria-hidden="true"></div>
+
+    <main class="content">
+        <img class="app-icon" src="../icon.png" alt="">
+
+        <section class="step" id="step-0">
+            <h1>Rewrite any text with a shortcut</h1>
+            <p class="lead">Rekey sends selected text to AI with your prompt and puts the result back — in any app.</p>
+            <div class="cards">
+                <div class="card">
+                    <span class="highlight">Select text</span>
+                    <span class="small muted" style="font-size: 12px">in Mail, Slack, Notes…</span>
+                </div>
+                <div class="card">
+                    <span id="exampleKeys"></span>
+                    <span class="small muted" style="font-size: 12px" id="exampleText">press an action’s shortcut</span>
+                </div>
+                <div class="card">
+                    <span style="font-size: 14px; font-weight: 600">Text is replaced</span>
+                    <span class="small muted" style="font-size: 12px">simplified, fixed, translated</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="step" id="step-1" hidden>
+            <h1>Connect OpenAI</h1>
+            <p class="lead">Paste your API key. It stays in your Mac’s Keychain and is only sent to OpenAI.</p>
+            <div class="key-form">
+                <label for="key">API key</label>
+                <input class="field" id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-proj-…">
+                <span class="status" id="keyStatus" aria-live="polite"></span>
+                <a href="https://platform.openai.com/api-keys" style="font-size: 12px">Where do I get a key?</a>
+            </div>
+        </section>
+
+        <section class="step" id="step-2" hidden>
+            <h1>Allow Accessibility access</h1>
+            <p class="lead">macOS needs your permission for Rekey to read the selected text and type the result back.</p>
+            <div class="perm">
+                <div class="row-text">
+                    <span style="font-weight: 600">System Settings › Privacy &amp; Security › Accessibility</span>
+                    <span class="small muted" style="font-size: 12px">Turn on Rekey in the list</span>
+                </div>
+                <button class="btn lg" id="openAx" type="button" style="flex: none; height: 28px; padding: 0 12px">Open</button>
+            </div>
+            <span class="status muted" id="axStatus" aria-live="polite" style="padding-top: 4px"></span>
+        </section>
+    </main>
+
+    <div class="footer">
+        <div class="side"><button class="btn lg" id="back" type="button" hidden>Back</button></div>
+        <div class="dots" role="img" id="dots" aria-label="Step 1 of 3">
+            <span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <div class="side right"><button class="btn lg primary" id="next" type="button" style="padding: 0 18px">Get started</button></div>
+    </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+    const {ipcRenderer} = require('electron');
+    const $ = id => document.getElementById(id);
+
+    let step = 0;
+    let info = null;
+    let axTimer = null;
+
+    const SVG_CHECK = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const SVG_CLOCK = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+    function setStatus(node, kind, text, icon) {
+        node.className = 'status ' + kind;
+        node.innerHTML = icon || '';
+        node.appendChild(document.createTextNode(text));
+    }
+
+    function render() {
+        [0, 1, 2].forEach(i => { $('step-' + i).hidden = i !== step; });
+        document.querySelectorAll('.dot').forEach((dot, i) => dot.classList.toggle('on', i === step));
+        $('dots').setAttribute('aria-label', 'Step ' + (step + 1) + ' of 3');
+        $('back').hidden = step === 0;
+        $('next').textContent = step === 0 ? 'Get started' : step === 1 ? 'Continue' : 'Finish';
+        updateNext();
+
+        clearInterval(axTimer);
+        if (step === 1) {
+            $('key').focus();
+        } else if (step === 2) {
+            checkAccessibility();
+            // Notice the switch being turned on in System Settings
+            axTimer = setInterval(checkAccessibility, 1000);
+        } else {
+            $('next').focus();
+        }
+    }
+
+    function updateNext() {
+        $('next').disabled = step === 1 && !$('key').value.trim() && !(info && info.apiKey.hasKey);
+    }
+
+    async function checkAccessibility() {
+        const allowed = await ipcRenderer.invoke('onboarding:accessibility');
+        if (allowed) {
+            setStatus($('axStatus'), 'ok', 'Access allowed', SVG_CHECK);
+            clearInterval(axTimer);
+        } else {
+            setStatus($('axStatus'), 'muted', 'Waiting for permission…', SVG_CLOCK);
+        }
+    }
+
+    async function next() {
+        if (step === 1) {
+            const key = $('key').value.trim();
+            if (key) {
+                $('next').disabled = true;
+                setStatus($('keyStatus'), 'muted', 'Checking…');
+                const reply = await ipcRenderer.invoke('onboarding:set-key', key);
+                $('next').disabled = false;
+                if (!reply.ok) {
+                    setStatus($('keyStatus'), 'bad', reply.error);
+                    $('key').focus();
+                    return;
+                }
+                info.apiKey = {hasKey: true, last4: key.slice(-4)};
+                setStatus($('keyStatus'), 'ok', 'Key saved', SVG_CHECK);
+            }
+        }
+        if (step === 2) {
+            ipcRenderer.send('onboarding:finish');
+            return;
+        }
+        step += 1;
+        render();
+    }
+
+    $('next').addEventListener('click', next);
+    $('back').addEventListener('click', () => { step = Math.max(0, step - 1); render(); });
+    $('key').addEventListener('input', () => { $('keyStatus').textContent = ''; updateNext(); });
+    $('key').addEventListener('keydown', event => { if (event.key === 'Enter') next(); });
+    $('openAx').addEventListener('click', () => ipcRenderer.send('settings:open-accessibility'));
+
+    ipcRenderer.invoke('onboarding:get').then(result => {
+        info = result;
+        const keys = $('exampleKeys');
+        if (info.exampleShortcut) {
+            keys.appendChild(Rekey.keyCaps(info.exampleShortcut, 'lg'));
+            $('exampleText').textContent = 'press a shortcut, e.g. “' + info.exampleAction + '”';
+        } else {
+            keys.textContent = 'Press a shortcut';
+        }
+        if (info.apiKey.hasKey) {
+            $('key').placeholder = '••••••••••••' + info.apiKey.last4;
+            setStatus($('keyStatus'), 'ok', 'A key is already saved', SVG_CHECK);
+        }
+        render();
+    });
+</script>
+</body>
+</html>

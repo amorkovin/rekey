@@ -1,158 +1,127 @@
-import {BrowserWindow, dialog, globalShortcut, ipcMain} from 'electron';
+// Translation window: type or paste text (or bring the selection along with the hotkey), pick a language, translate.
+import {app, BrowserWindow, ipcMain, nativeTheme} from 'electron';
 import path from 'path';
 import {fileURLToPath} from "url";
-import Store from "electron-store";
-import {replacePlaceholderGood, workWithGPT, speakText, stopSpeaking} from "./utils.js";
-import {getDefaultValues} from "./default-values.js";
-import {resetShortcuts} from "./main.mjs";
-
-let translateWindow = null;
-const store = new Store();
+import {getApiKey, getGeneral, getTranslatorPrefs, setTranslatorPrefs} from "./store.js";
+import {getHighlightedText, replacePlaceholderGood, requestGPT, restoreClipboard} from "./utils.js";
+import {bus} from "./bus.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const EMPTY_PREFERENCES = { shortcut: '', languages: [], prompt: '', selectedLanguage: '' };
+let translateWindow = null;
+let opening = false;
 
-// Returns translation-window preferences, seeding the store with defaults when nothing is configured yet.
-function getTextareaPreferences() {
-    const preferences = store.get('preferencesTextareaTranslator', EMPTY_PREFERENCES);
-
-    if (!preferences.shortcut && !(preferences.languages || []).length && !preferences.prompt) {
-        const defaultValues = getDefaultValues('preferencesTextareaTranslator');
-        store.set('preferencesTextareaTranslator', defaultValues);
-        return defaultValues;
-    }
-
-    return preferences;
-}
-
-export function prepareForTextAreaTranslation() {
-    const shortcut = getTextareaPreferences().shortcut;
-
-    if (!shortcut) {
+// grabSelection: copy the frontmost app's selection into the window (when opened with the hotkey)
+export async function openTranslateWindow({grabSelection = false} = {}) {
+    if (opening) {
         return;
     }
 
-    const resultRegShorcut = globalShortcut.register(shortcut, () => {
-        openTranslateWindow();
-    });
-
-    if (!resultRegShorcut) {
-        dialog.showErrorBox(
-            'Hotkey Registration Error',
-            `Failed to register hotkey combination ${shortcut}`
-        );
-    }
-}
-
-export function showPreferenceTextareaWindow() {
-    let preferenceTextareaWindow = new BrowserWindow({
-        width: 650,
-        height: 650,
-        webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false
-        }
-    });
-
-    preferenceTextareaWindow.loadFile(path.join(__dirname, 'textarea-preference.html'));
-
-    preferenceTextareaWindow.on('close', (event) => {
-        event.preventDefault();
-        preferenceTextareaWindow.hide();
-    });
-}
-
-export function openTranslateWindow() {
-    if (translateWindow !== null) {
-        translateWindow.focus(); // Если окно уже открыто, просто фокусируемся на нем
+    if (translateWindow && translateWindow.isFocused()) {
+        // Already in front: the hotkey just keeps it there
         return;
     }
 
-    // Создаем новое окно
-    translateWindow = new BrowserWindow({
-        width: 660,
-        height: 650,
-        webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false
+    opening = true;
+    try {
+        let text = '';
+        if (grabSelection) {
+            try {
+                const grabbed = await getHighlightedText({copy: true});
+                text = grabbed.text;
+                // Don't leave the copied selection on the user's clipboard
+                if (text) {
+                    await restoreClipboard(grabbed.previous);
+                }
+            } catch (error) {
+                // No Accessibility access etc. — the window still opens, just empty
+                console.error('Could not copy the selection for the translation window:', error?.message);
+            }
         }
-    });
 
-    // Загружаем HTML файл
-    translateWindow.loadFile(path.join(__dirname, 'translate-textarea.html'));
+        if (translateWindow && !translateWindow.isDestroyed()) {
+            if (text) {
+                translateWindow.webContents.send('translator-fill', {text, translate: true});
+            }
+            translateWindow.show();
+            translateWindow.focus();
+            app.focus({steal: true});
+            return;
+        }
 
-    translateWindow.on('closed', () => {
-        translateWindow = null;
-    });
+        translateWindow = new BrowserWindow({
+            width: 640,
+            height: 560,
+            minWidth: 460,
+            minHeight: 420,
+            show: false,
+            titleBarStyle: 'hidden',
+            trafficLightPosition: {x: 12, y: 13},
+            fullscreenable: false,
+            backgroundColor: nativeTheme.shouldUseDarkColors ? '#1F1F21' : '#F2F2F4',
+            webPreferences: {
+                nodeIntegration: true,
+                contextIsolation: false
+            }
+        });
+
+        translateWindow.loadFile(path.join(__dirname, 'ui', 'translate.html'));
+        translateWindow.once('ready-to-show', () => {
+            if (text) {
+                translateWindow.webContents.send('translator-fill', {text, translate: true});
+            }
+            translateWindow.show();
+            app.focus({steal: true});
+        });
+        translateWindow.on('closed', () => {
+            translateWindow = null;
+        });
+    } finally {
+        opening = false;
+    }
 }
 
 // IPC handlers are registered once at module load. Registering them inside the
 // window-creation functions added a new listener on every window open.
 
-// Загрузка настроек (используется и окном настроек, и окном перевода)
-ipcMain.on('load-preferencesTextareaTranslator', (event) => {
-    event.reply('load-preferencesTextareaTranslator-reply', getTextareaPreferences());
+ipcMain.handle('translator:get', () => {
+    const prefs = getTranslatorPrefs();
+    return {languages: prefs.languages, selectedLanguage: prefs.selectedLanguage};
 });
 
-// Сохранение настроек из textarea-preference.html
-ipcMain.on('save-preferencesTextareaTranslator', (event, preferencesTextareaTranslator) => {
-    const currentPreferences = store.get('preferencesTextareaTranslator', EMPTY_PREFERENCES);
-
-    // The settings form does not send selectedLanguage, so keep the current one
-    store.set('preferencesTextareaTranslator', {
-        selectedLanguage: currentPreferences.selectedLanguage,
-        ...preferencesTextareaTranslator
-    });
-
-    resetShortcuts(); // Сбрасываем горячие клавиши
-
-    event.sender.send('preferencesTextareaTranslator-saved');
+ipcMain.on('translator:select-language', (event, selectedLanguage) => {
+    setTranslatorPrefs({selectedLanguage});
 });
 
-// Запрос на перевод текста
-ipcMain.on('translate-textArea', async (event, data) => {
-    const apiKey = store.get('openAiApiKey');
-    let prompt = getTextareaPreferences().prompt;
-
-    prompt = replacePlaceholderGood(prompt, '%text%', data.text);
-    prompt = replacePlaceholderGood(prompt, '%lang%', data.language);
-
-    const res = await workWithGPT(prompt, apiKey);
-    event.reply('translate-textarea-reply', res);
-});
-
-// Сохранение выбранного языка
-ipcMain.on('save-selected-language', (event, selectedLanguage) => {
-    const currentPreferences = getTextareaPreferences();
-    store.set('preferencesTextareaTranslator', {...currentPreferences, selectedLanguage});
-});
-
-// Озвучивание текста
-ipcMain.on('speak-text', async (event, data) => {
-    const { text, type } = data;
-
-    // Останавливаем предыдущее озвучивание если оно есть
-    await stopSpeaking();
-
-    event.sender.send('speech-started', type);
+// Returns {ok: true, text} or {ok: false, error}
+ipcMain.handle('translator:translate', async (event, {text, language}) => {
+    let prompt = getTranslatorPrefs().prompt;
+    prompt = replacePlaceholderGood(prompt, '%text%', text);
+    prompt = replacePlaceholderGood(prompt, '%lang%', language);
 
     try {
-        const result = await speakText(text);
-
-        if (!result.success) {
-            console.error('Ошибка при озвучивании:', result.error);
-        }
+        const result = await requestGPT(prompt, await getApiKey(), {model: getGeneral().model});
+        return {ok: true, text: result};
     } catch (error) {
-        console.error('Ошибка при озвучивании текста:', error);
+        console.error('Translation failed:', error?.message);
+        return {ok: false, error: error.message, code: error.code, status: error.status};
     }
-
-    event.sender.send('speech-finished', type);
 });
 
-// Остановка озвучивания
-ipcMain.on('stop-speaking', async (event) => {
-    await stopSpeaking();
-    event.sender.send('speech-stopped');
+// Names the language of the source text ("Detected: Russian"). Runs next to the translation; failures are silent.
+ipcMain.handle('translator:detect', async (event, {text}) => {
+    const sample = String(text).slice(0, 400);
+    const prompt = 'Name the language of the text below in English, one or two words, nothing else.\n\nText: ' + sample;
+    try {
+        const answer = await requestGPT(prompt, await getApiKey(), {model: getGeneral().model});
+        const language = answer.trim().replace(/[.!"'«»]/g, '').split('\n')[0];
+        return language.length <= 30 ? language : '';
+    } catch {
+        return '';
+    }
+});
+
+ipcMain.on('translator:open-settings', () => {
+    bus.emit('open-settings', 'translator');
 });

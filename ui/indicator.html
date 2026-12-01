@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rekey</title>
+    <style>
+        html, body {
+            margin: 0;
+            background: transparent;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+            font-size: 13px;
+            -webkit-user-select: none;
+            user-select: none;
+            cursor: default;
+        }
+        /* 10px margin = MARGIN in indicator.js: room for the shadow */
+        .wrap { padding: 10px; display: inline-block; }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            height: 34px;
+            padding: 0 12px 0 10px;
+            border-radius: 17px;
+            background: rgba(28, 28, 30, .92);
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .30);
+            white-space: nowrap;
+            transition: opacity .18s ease;
+        }
+        .pill.has-button { padding-right: 6px; }
+        .pill.fade { opacity: 0; }
+        .label { font-weight: 600; }
+        .hint { color: #C7C7CC; font-size: 12px; }
+        button {
+            height: 24px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .16);
+            color: #FFFFFF;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        button:hover { background: rgba(255, 255, 255, .26); }
+        .icon { display: flex; width: 16px; height: 16px; align-items: center; justify-content: center; }
+        @keyframes rk-spin { to { transform: rotate(360deg); } }
+        .spin { animation: rk-spin .9s linear infinite; transform-origin: 50% 50%; }
+        @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .pill { transition: none; } }
+    </style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+    <div class="pill" id="pill" role="status" aria-live="polite">
+        <span class="icon" id="icon" aria-hidden="true"></span>
+        <span class="label" id="label"></span>
+        <span class="hint" id="hint"></span>
+        <button id="button" type="button" hidden></button>
+    </div>
+</div>
+
+<script>
+    const {ipcRenderer} = require('electron');
+
+    const ICONS = {
+        working: '<svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke="rgba(255,255,255,.25)"/><path d="M12 3a9 9 0 0 1 9 9" stroke="#FFFFFF"/></svg>',
+        done: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4CD964" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+        copied: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+        error: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF9F0A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+        empty: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C7C7CC" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>'
+    };
+
+    const pill = document.getElementById('pill');
+    const button = document.getElementById('button');
+
+    function reportSize() {
+        const wrap = document.getElementById('wrap');
+        ipcRenderer.send('indicator-size', {width: wrap.offsetWidth, height: wrap.offsetHeight});
+    }
+
+    ipcRenderer.on('indicator-state', (event, state) => {
+        document.getElementById('icon').innerHTML = ICONS[state.kind] || '';
+        document.getElementById('label').textContent = state.label || (state.kind === 'empty' ? 'Select some text first' : '');
+        const hint = document.getElementById('hint');
+        hint.textContent = state.hint || '';
+        hint.hidden = !state.hint;
+        button.textContent = state.button || '';
+        button.hidden = !state.button;
+        pill.classList.toggle('has-button', !!state.button);
+        pill.classList.remove('fade');
+        requestAnimationFrame(reportSize);
+    });
+
+    ipcRenderer.on('indicator-hide', () => pill.classList.add('fade'));
+
+    // The whole pill is clickable on errors (the button is the visible affordance)
+    pill.addEventListener('click', () => {
+        if (!button.hidden) ipcRenderer.send('indicator-click');
+    });
+</script>
+</body>
+</html>

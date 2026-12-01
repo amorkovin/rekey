@@ -15,7 +15,7 @@
 </p>
 
 - **Works everywhere you type.** Mail, Slack, Notes, the browser, your IDE — if you can select text there, Rekey can rewrite it.
-- **Your own actions.** Each action is a name, a shortcut and a prompt. Fix grammar, simplify, translate, make it polite, turn notes into a bullet list — whatever you can describe.
+- **Fully flexible.** An action is just a name, a shortcut and a prompt you write yourself, in any language. Fix grammar, simplify, translate, make it polite, turn notes into a bullet list, check your English and explain the mistakes — whatever you can describe, Rekey can do on a hotkey. See [an example](#example-your-own-english-checker).
 - **Three ways to get the answer.** Replace the selection (undo with `⌘Z`), copy it to the clipboard, or show it in a small window.
 - **Stays out of the way.** Lives in the menu bar, no Dock icon. A small pill next to the cursor shows what is running; `Esc` cancels.
 - **Careful with your stuff.** On an error your text is left as it was, and the clipboard is restored after a replace — images and rich text included.
@@ -80,6 +80,37 @@ With **Show in window**, the answer opens in a small window you can copy from or
     <img src="docs/screenshots/result-light.png" alt="Result window titled Explain with the answer, a speak button and a Copy button" width="480">
   </picture>
 </p>
+
+### Example: your own English checker
+
+Rekey has no built-in list of things it can do — every action is a prompt you write. Here is a real one: select a sentence you wrote in English, press `⌃⌥⇧⌘E`, and get a short review in a window — what is wrong, why, and how a native speaker would say it. The prompt is in Russian, so the explanation comes back in Russian too.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/custom-action-dark.png">
+    <img src="docs/screenshots/custom-action-light.png" alt="Settings → Actions: a custom action named Проверка правописания EN with shortcut Control-Option-Shift-Command-E, result Show in window, and a Russian prompt asking to find mistakes and suggest a more natural English phrasing" width="640">
+  </picture>
+</p>
+
+The prompt (in English: *"Check the text I gave you. Look for mistakes and list the ones you found, or say there are none. If this phrase is usually written differently in English, suggest a better version. Text to check: %text%"*):
+
+```text
+Проверь текст, который я тебе передал. Посмотри, есть ли ошибки и напиши, какие ошибки ты обнаружил или напиши, если ошибок нет. А также напиши, если принято данную фразу на английском писать как-то по другому, предложи более правильный вариант.
+
+Текст для проверки:
+%text%
+```
+
+Select "I am agree with you, lets discuss it tomorrow." and press the shortcut:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/custom-result-dark.png">
+    <img src="docs/screenshots/custom-result-light.png" alt="Result window: two mistakes explained in Russian, the corrected sentence, and a more natural phrasing" width="480">
+  </picture>
+</p>
+
+The same way you can build "Reply politely", "Summarize in 3 bullets", "Write a commit message from this diff", "Explain this error" — one prompt and one shortcut each. Use **Replace selection** when the answer should go into your text, **Show in window** when you only want to read it.
 
 If something goes wrong, the indicator shows a short reason with a button (**Settings**, **Fix** or **Details**) and the document is left as it was. With the indicator turned off, a dialog explains the error instead.
 

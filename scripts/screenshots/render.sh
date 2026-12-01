@@ -47,3 +47,5 @@ shot general             "$(frame 760 560 9 'ui/settings.html?tab=general&blur=1
 shot translator-settings "$(frame 760 560 9 'ui/settings.html?tab=translator&blur=1')" 840 630
 shot translate           "$(frame 640 560 13 'ui/translate.html?fill=1')" 720 630
 shot result              "$(frame 560 400 13 'ui/result.html')" 640 470
+shot custom-action       "$(frame 760 560 9 'ui/settings.html?tab=actions&set=custom&action=Проверка&blur=1')" 840 630
+shot custom-result       "$(frame 560 400 13 'ui/result.html?set=custom')" 640 470

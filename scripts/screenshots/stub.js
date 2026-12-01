@@ -17,6 +17,18 @@
         {id: 'a6', name: 'Make it polite', shortcut: 'Control+Alt+Shift+P', mode: 'copy', enabled: false,
             prompt: 'Rewrite the following message so it sounds polite and friendly. Return only the message. Text: %text%'}
     ];
+    // ?set=custom: the owner's own setup, used for the "fully flexible" example in the README
+    const CHECK_PROMPT = 'Проверь текст, который я тебе передал. Посмотри, есть ли ошибки и напиши, какие ошибки ты обнаружил или напиши, если ошибок нет. А также напиши, если принято данную фразу на английском писать как-то по другому, предложи более правильный вариант.\n\nТекст для проверки:\n%text%';
+    if (params.get('set') === 'custom') {
+        actions.splice(0, actions.length,
+            {id: 'c1', name: 'Translate to Ukrainian', shortcut: 'Control+Alt+Shift+U', mode: 'replace', enabled: true, prompt: actions[3].prompt},
+            {id: 'c2', name: 'Translate to English', shortcut: 'Control+Alt+Shift+E', mode: 'replace', enabled: true, prompt: actions[2].prompt},
+            {id: 'c3', name: 'Translate to Russian', shortcut: 'Control+Alt+Shift+R', mode: 'replace', enabled: true,
+                prompt: 'Translate the following text to Russian language and return only the translation. Text to translate: %text%'},
+            {id: 'c4', name: 'Проверка правописания EN', shortcut: 'Control+Alt+Shift+Command+E', mode: 'window', enabled: true, prompt: CHECK_PROMPT});
+    }
+    const CUSTOM_RESULT = {title: 'Проверка правописания EN',
+        text: 'Нашёл две ошибки:\n\n1. «I am agree» → «I agree». Agree — глагол, am перед ним не нужен.\n2. «lets» → «let\'s» (сокращение от let us), нужен апостроф.\n\nИсправленный вариант:\nI agree with you, let\'s discuss it tomorrow.\n\nТак звучит естественнее:\nAgreed — let\'s talk it over tomorrow.'};
     const translator = {
         shortcut: 'Control+Shift+T', languages: ['English', 'Ukrainian', 'Russian', 'German'],
         prompt: 'Translate the following text to %lang% language and return only the translation. Text to translate: %text%',
@@ -33,7 +45,7 @@
         'translator:get': () => translator,
         'translator:detect': () => 'Russian',
         'translator:translate': () => ({ok: true, text: "Hi! Our release call is tomorrow at 10 a.m. — I'll send the link a bit later. Please take a look at the changelog before the meeting."}),
-        'result:get': () => ({title: 'Explain',
+        'result:get': () => params.get('set') === 'custom' ? CUSTOM_RESULT : ({title: 'Explain',
             text: 'An idempotent request can be sent several times and the result is the same as sending it once. That is why clients can safely retry PUT and DELETE after a timeout, but should be careful with POST.'}),
         'onboarding:get': () => ({exampleShortcut: 'Control+Alt+Shift+G', exampleAction: 'Fix grammar', apiKey: {hasKey: false, last4: ''}, accessibility: false})
     };

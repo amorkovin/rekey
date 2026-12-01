@@ -2,8 +2,10 @@
 import {app, BrowserWindow, ipcMain, nativeTheme} from 'electron';
 import path from 'path';
 import {fileURLToPath} from "url";
-import {getApiKey, getGeneral, getTranslatorPrefs, setTranslatorPrefs} from "./store.js";
-import {getHighlightedText, replacePlaceholderGood, requestGPT, restoreClipboard} from "./utils.js";
+import {getTranslatorPrefs, setTranslatorPrefs} from "./store.js";
+import {getHighlightedText, replacePlaceholderGood, restoreClipboard} from "./utils.js";
+import {ask} from "./providers.js";
+import {providerName} from "./default-values.js";
 import {bus} from "./bus.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -106,11 +108,11 @@ ipcMain.handle('translator:translate', async (event, {text, language}) => {
     prompt = replacePlaceholderGood(prompt, '%lang%', language);
 
     try {
-        const result = await requestGPT(prompt, await getApiKey(), {model: getGeneral().model});
+        const result = await ask(prompt);
         return {ok: true, text: result};
     } catch (error) {
         console.error('Translation failed:', error?.message);
-        return {ok: false, error: error.message, code: error.code, status: error.status};
+        return {ok: false, error: error.message, code: error.code, status: error.status, provider: providerName(error.provider)};
     }
 });
 
@@ -119,7 +121,7 @@ ipcMain.handle('translator:detect', async (event, {text}) => {
     const sample = String(text).slice(0, 400);
     const prompt = 'Name the language of the text below in English, one or two words, nothing else.\n\nText: ' + sample;
     try {
-        const answer = await requestGPT(prompt, await getApiKey(), {model: getGeneral().model});
+        const answer = await ask(prompt);
         const language = answer.trim().replace(/[.!"'«»]/g, '').split('\n')[0];
         return language.length <= 30 ? language : '';
     } catch {

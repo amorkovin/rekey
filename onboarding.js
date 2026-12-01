@@ -1,9 +1,10 @@
-// First-run window: what Rekey does → OpenAI key → Accessibility access.
+// First-run window: what Rekey does → AI provider and key → Accessibility access.
 import {app, BrowserWindow, ipcMain, nativeTheme, systemPreferences} from 'electron';
 import path from 'path';
 import {fileURLToPath} from 'url';
-import {getActions, getApiKeyHint, setApiKey, setOnboardingDone} from './store.js';
-import {listModels} from './utils.js';
+import {getActions, getApiKeyHint, getGeneral, setApiKey, setGeneral, setOnboardingDone} from './store.js';
+import {listModels} from './providers.js';
+import {PROVIDER_IDS, PROVIDERS, providerName} from './default-values.js';
 import {bus} from './bus.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -57,24 +58,40 @@ ipcMain.handle('onboarding:get', async () => {
     return {
         exampleShortcut: action ? action.shortcut : '',
         exampleAction: action ? action.name : '',
+        providers: PROVIDER_IDS.map(id => ({id, name: PROVIDERS[id].name, keyPlaceholder: PROVIDERS[id].keyPlaceholder, keyUrl: PROVIDERS[id].keyUrl})),
+        provider: getGeneral().provider,
         apiKey: await getApiKeyHint(),
         accessibility: isAccessibilityAllowed()
     };
 });
 
-// Saves the key and checks it with OpenAI: {ok} or {ok: false, error}
-ipcMain.handle('onboarding:set-key', async (event, key) => {
+// Choosing a provider here makes it the one Rekey uses (same as Settings → General)
+ipcMain.handle('onboarding:set-provider', async (event, provider) => {
+    if (!PROVIDER_IDS.includes(provider)) {
+        throw new Error(`Unknown AI provider: ${provider}`);
+    }
+    setGeneral({provider});
+    bus.emit('settings-changed');
+    return {apiKey: await getApiKeyHint(provider)};
+});
+
+// Saves the key and checks it with the provider: {ok} or {ok: false, error}
+ipcMain.handle('onboarding:set-key', async (event, {provider, key}) => {
+    if (!PROVIDER_IDS.includes(provider)) {
+        throw new Error(`Unknown AI provider: ${provider}`);
+    }
     const value = String(key || '').trim();
     try {
-        await listModels(value);
+        await listModels(provider, value);
     } catch (error) {
         if (error.status === 401) {
-            return {ok: false, error: 'OpenAI rejected this key. Check that it was copied whole.'};
+            return {ok: false, error: `${providerName(provider)} rejected this key. Check that it was copied whole.`};
         }
-        // Offline or OpenAI is down — keep the key anyway, it can be checked later in Settings
+        // Offline or the provider is down — keep the key anyway, it can be checked later in Settings
         console.error('Key check failed:', error?.message);
     }
-    await setApiKey(value);
+    await setApiKey(value, provider);
+    setGeneral({provider});
     bus.emit('settings-changed');
     return {ok: true};
 });

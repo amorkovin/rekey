@@ -1,12 +1,13 @@
-// Hotkey flow: take the selected text, send it to OpenAI with the action's prompt,
+// Hotkey flow: take the selected text, send it to the AI provider with the action's prompt,
 // then replace the selection / copy the answer / show it in a window (the action's result mode).
 import {clipboard, dialog, globalShortcut, shell} from "electron";
 
 import {
-    delay, getHighlightedText, pasteFromClipboard, playDoneSound, replacePlaceholder,
-    requestGPT, restoreClipboard, shortErrorText
+    delay, getHighlightedText, pasteFromClipboard, playDoneSound, replacePlaceholder, restoreClipboard
 } from "./utils.js";
-import {getActions, getApiKey, getGeneral} from "./store.js";
+import {ask, isKeyError, isModelError, shortErrorText} from "./providers.js";
+import {providerName} from "./default-values.js";
+import {getActions, getGeneral} from "./store.js";
 import {hideIndicator, showIndicator} from "./indicator.js";
 import {showResultWindow} from "./result-window.js";
 import {bus} from "./bus.js";
@@ -88,9 +89,8 @@ export async function runAction(actionId) {
             throw canceled;
         }
 
-        const apiKey = await getApiKey();
         const prompt = replacePlaceholder(action.prompt, grabbed.text);
-        const result = await requestGPT(prompt, apiKey, {model: general.model, signal: controller.signal});
+        const result = await ask(prompt, {signal: controller.signal});
         releaseEscape();
 
         if (replace) {
@@ -146,8 +146,8 @@ export async function runAction(actionId) {
 
 async function reportError(error) {
     const isPermission = /1002|not allowed to send keystrokes|-1743|not authori[sz]ed to send apple events/i.test(error?.message || '');
-    const isKeyProblem = error?.code === 'NO_API_KEY' || error?.status === 401;
-    const isModelProblem = error?.status === 404 || error?.apiCode === 'model_not_found';
+    const isKeyProblem = isKeyError(error);
+    const isModelProblem = isModelError(error);
 
     let button = 'Details';
     let onClick = () => showHotkeyError(error);
@@ -184,8 +184,9 @@ export async function showHotkeyError(error) {
         detail = 'Allow Rekey → System Events in ' +
             'System Settings → Privacy & Security → Automation.\n\n' + message;
         settingsUrl = AUTOMATION_SETTINGS_URL;
-    } else if (error?.code === 'NO_API_KEY' || error?.status === 401) {
-        title = error?.code === 'NO_API_KEY' ? 'Add your OpenAI API key' : 'OpenAI rejected the API key';
+    } else if (isKeyError(error)) {
+        const name = providerName(error.provider);
+        title = error.code === 'NO_API_KEY' ? `Add your ${name} API key` : `${name} rejected the API key`;
         openRekeySettings = true;
     }
 

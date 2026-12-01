@@ -1,12 +1,8 @@
 import {clipboard, ClipboardItem} from "electron";
-import axios from "axios";
 import {execFile} from 'child_process';
 import {promisify} from 'util';
-import {DEFAULT_MODEL} from "./default-values.js";
 
 const execFileAsync = promisify(execFile);
-
-const OPENAI_URL = 'https://api.openai.com/v1';
 
 export async function delay(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
@@ -122,109 +118,6 @@ export function replacePlaceholder(str, value) {
 export function replacePlaceholderGood(text, placeholder, value) {
     const placeholderPattern = new RegExp(placeholder, 'g'); // Создаем регулярное выражение для поиска плейсхолдера
     return text.replace(placeholderPattern, () => value);
-}
-
-// Returns the model's answer, or an error string (used by the translation window, which shows it as text).
-export async function workWithGPT(prompt, apiKey, options) {
-    try {
-        return await requestGPT(prompt, apiKey, options);
-    } catch (error) {
-        return 'Translation error: ' + error.message;
-    }
-}
-
-// Returns the model's answer; throws on failure (used by the hotkey flow so errors are never pasted into the document).
-export async function requestGPT(prompt, apiKey, {model = DEFAULT_MODEL, signal} = {}) {
-    if (!apiKey) {
-        const error = new Error('No OpenAI API key — add one in Settings → General');
-        error.code = 'NO_API_KEY';
-        throw error;
-    }
-
-    const messages = [
-        {
-            role: 'system',
-            content: 'You are a helpful assistant.'
-        },
-        {
-            role: 'user',
-            content: prompt,
-        }
-    ];
-
-    try {
-        const response = await axios.post(
-            `${OPENAI_URL}/chat/completions`,
-            {model, messages},
-            {
-                headers: {
-                    'Authorization': `Bearer ${apiKey}`,
-                    'Content-Type': 'application/json'
-                },
-                signal
-            }
-        );
-
-        // Extract response from ChatGPT
-        return response.data.choices[0].message.content;
-    } catch (error) {
-        throw toOpenAiError(error);
-    }
-}
-
-// Lists model ids available to the key. Also used to check that a key works.
-export async function listModels(apiKey) {
-    try {
-        const response = await axios.get(`${OPENAI_URL}/models`, {
-            headers: {'Authorization': `Bearer ${apiKey}`},
-            timeout: 15000
-        });
-        return response.data.data.map(model => model.id);
-    } catch (error) {
-        throw toOpenAiError(error);
-    }
-}
-
-// Keeps chat models only: drops embeddings, audio, image, moderation, search and dated snapshots.
-export function chatModelsOnly(ids) {
-    return ids
-        .filter(id => /^(gpt-|o\d|chatgpt-)/.test(id))
-        .filter(id => !/(audio|realtime|tts|transcribe|image|search|embedding|moderation|instruct|codex|-\d{4}-\d{2}-\d{2}$)/.test(id))
-        .sort();
-}
-
-// Adds OpenAI's own error code/message (e.g. insufficient_quota vs rate_limit_exceeded for HTTP 429).
-// Never keep the axios error itself around: it carries the Authorization header.
-function toOpenAiError(error) {
-    if (axios.isCancel(error) || error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED') {
-        const canceled = new Error('Canceled');
-        canceled.code = 'CANCELED';
-        return canceled;
-    }
-
-    const apiError = error.response?.data?.error;
-    const status = error.response?.status;
-    const message = apiError
-        ? `${status}${(apiError.code || apiError.type) ? ` (${apiError.code || apiError.type})` : ''}: ${apiError.message || error.message}`
-        : error.message;
-
-    const result = new Error(message);
-    result.status = status;
-    result.apiCode = apiError?.code || apiError?.type;
-    return result;
-}
-
-// Short human text for an OpenAI/keystroke error, for the progress indicator.
-export function shortErrorText(error) {
-    if (error?.code === 'NO_API_KEY') return 'Add an OpenAI API key';
-    if (error?.status === 401) return 'API key rejected';
-    if (error?.apiCode === 'insufficient_quota') return 'OpenAI quota exceeded';
-    if (error?.status === 429) return 'Too many requests — try again';
-    if (error?.status === 404 || error?.apiCode === 'model_not_found') return 'Model not available';
-    if (/1002|not allowed to send keystrokes/i.test(error?.message)) return 'Needs Accessibility access';
-    if (/-1743|not authori[sz]ed to send apple events/i.test(error?.message)) return 'Needs Automation access';
-    if (!error?.status && /network|ENOTFOUND|ECONN|timeout/i.test(error?.message)) return 'No connection to OpenAI';
-    return 'Request failed';
 }
 
 export function playDoneSound() {

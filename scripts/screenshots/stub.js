@@ -2,7 +2,19 @@
 (function () {
     const params = new URLSearchParams(location.search);
     const listeners = {};
-    const MODELS = ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'];
+    // Mirrors PROVIDERS in default-values.js
+    const PROVIDERS = [
+        {id: 'openai', name: 'OpenAI', defaultModel: 'gpt-4o-mini', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'], keyPlaceholder: 'sk-proj-…', keyUrl: 'https://platform.openai.com/api-keys'},
+        {id: 'anthropic', name: 'Anthropic (Claude)', shortName: 'Anthropic', defaultModel: 'claude-haiku-5-5', models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'], keyPlaceholder: 'sk-ant-…', keyUrl: 'https://console.anthropic.com/settings/keys'},
+        {id: 'google', name: 'Google (Gemini)', shortName: 'Google', defaultModel: 'gemini-3.5-flash-lite', models: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'], keyPlaceholder: 'AIza…', keyUrl: 'https://aistudio.google.com/apikey'},
+        {id: 'deepseek', name: 'DeepSeek', defaultModel: 'deepseek-flash', models: ['deepseek-flash', 'deepseek-v4-pro'], keyPlaceholder: 'sk-…', keyUrl: 'https://platform.deepseek.com/api_keys'}
+    ];
+    // ?provider=<id> picks the provider shown in General; only OpenAI has a saved key in the samples
+    let provider = params.get('provider') || 'openai';
+    const providerState = id => {
+        const p = PROVIDERS.find(item => item.id === id);
+        return {provider: id, model: p.defaultModel, models: p.models, apiKey: id === 'openai' ? {hasKey: true, last4: 'k3Qa'} : {hasKey: false, last4: ''}};
+    };
     const actions = [
         {id: 'a1', name: 'Fix grammar', shortcut: 'Control+Alt+Shift+G', mode: 'replace', enabled: true,
             prompt: 'Fix spelling, grammar and punctuation in the following text. Do not change the style or language. Return only the corrected text. Text: %text%'},
@@ -36,18 +48,21 @@
     };
     const replies = {
         'settings:get': () => ({
-            general: {model: 'gpt-4o-mini', showIndicator: true, restoreClipboard: true, playSound: false},
-            openAtLogin: true, apiKey: {hasKey: true, last4: 'k3Qa'}, models: MODELS, accessibility: true,
+            general: {provider, showIndicator: true, restoreClipboard: true, playSound: false},
+            openAtLogin: true, providers: PROVIDERS, ...providerState(provider), accessibility: true,
             actions, translator, defaultTranslatorPrompt: translator.prompt, failures: []
         }),
-        'settings:check-key': () => ({status: 'ok', models: MODELS}),
+        'settings:check-key': id => ({provider: id, status: 'ok', models: providerState(id).models, apiKey: providerState(id).apiKey}),
+        'settings:set-provider': id => { provider = id; return {general: {provider: id}, ...providerState(id)}; },
+        'settings:set-model': ({provider: id, model}) => ({general: {provider: id}, provider: id, model: model.trim() || PROVIDERS.find(p => p.id === id).defaultModel}),
+        'onboarding:set-provider': id => ({apiKey: providerState(id).apiKey}),
         'settings:accessibility': () => true,
         'translator:get': () => translator,
         'translator:detect': () => 'Russian',
         'translator:translate': () => ({ok: true, text: "Hi! Our release call is tomorrow at 10 a.m. — I'll send the link a bit later. Please take a look at the changelog before the meeting."}),
         'result:get': () => params.get('set') === 'custom' ? CUSTOM_RESULT : ({title: 'Explain',
             text: 'An idempotent request can be sent several times and the result is the same as sending it once. That is why clients can safely retry PUT and DELETE after a timeout, but should be careful with POST.'}),
-        'onboarding:get': () => ({exampleShortcut: 'Control+Alt+Shift+G', exampleAction: 'Fix grammar', apiKey: {hasKey: false, last4: ''}, accessibility: false})
+        'onboarding:get': () => ({exampleShortcut: 'Control+Alt+Shift+G', exampleAction: 'Fix grammar', providers: PROVIDERS, provider: 'openai', apiKey: {hasKey: false, last4: ''}, accessibility: false})
     };
     const ipcRenderer = {
         invoke: (channel, arg) => Promise.resolve(replies[channel] ? replies[channel](arg) : {}),

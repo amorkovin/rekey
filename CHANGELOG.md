@@ -2,6 +2,18 @@
 
 Notable changes to Rekey (formerly GPT Translator). Newest first. The app version in `package.json` is still `1.0.0`, so entries are dated.
 
+## 2026-12-01 — AI providers
+
+### Added
+
+- Rekey works with **Anthropic (Claude)**, **Google (Gemini)** and **DeepSeek** as well as OpenAI. Pick the provider in **Settings → General** (or in the welcome window); each provider keeps its own API key in the Keychain and its own model.
+- The **Model** field is a text field: type any model id. It starts with a default per provider — `gpt-4o-mini` (unchanged), `claude-haiku-5-5`, `gemini-3.5-flash-lite`, `deepseek-flash` — suggests the models your key can use, and goes back to the default when cleared.
+- Errors name the provider ("Add your Anthropic API key", "DeepSeek: out of credit", "Google is overloaded").
+
+### Changed
+
+- Existing settings keep working: the OpenAI key and the chosen OpenAI model are picked up as they are.
+
 ## 2026-12-01 — after 1.0.0
 
 ### Fixed

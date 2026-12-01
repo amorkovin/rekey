@@ -2,7 +2,7 @@
 import {app, Menu, Tray, nativeImage} from 'electron';
 import path from 'path';
 import {fileURLToPath} from 'url';
-import {getActions, getApiKeyHint, getGeneral, getTranslatorPrefs, isPaused, setPaused} from './store.js';
+import {getActions, getActiveModel, getApiKeyHint, getTranslatorPrefs, isPaused, setPaused} from './store.js';
 import {runAction} from './shortcut-prompt.js';
 import {openTranslateWindow} from './translate-textarea.js';
 import {showSettings} from './settings.js';
@@ -47,7 +47,7 @@ export async function refreshTrayMenu() {
 
     const paused = isPaused();
     const {hasKey} = await getApiKeyHint();
-    const status = paused ? 'Paused' : !hasKey ? 'No API key — click to add' : `Ready · ${getGeneral().model}`;
+    const status = paused ? 'Paused' : !hasKey ? 'No API key — click to add' : `Ready · ${getActiveModel().model}`;
     const actions = getActions().filter(action => action.enabled);
     const translatorShortcut = getTranslatorPrefs().shortcut;
 

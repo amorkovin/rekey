@@ -23,7 +23,7 @@
 
         /* General */
         .general { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 16px 64px 20px; max-width: 720px; margin: 0 auto; }
-        .key-field { width: 220px; }
+        .key-field, .model-field { width: 220px; }
 
         /* Actions */
         .actions { flex: 1; display: flex; gap: 16px; padding: 18px 20px 20px; min-height: 0; }
@@ -137,9 +137,7 @@
                 <div class="box" role="group" aria-labelledby="lbl-model">
                     <div class="row">
                         <label for="provider">Provider</label>
-                        <select class="popup" id="provider">
-                            <option value="openai">OpenAI</option>
-                        </select>
+                        <select class="popup" id="provider"></select>
                     </div>
                     <div class="row">
                         <label for="apiKey">API key</label>
@@ -150,10 +148,12 @@
                     </div>
                     <div class="row">
                         <label for="model">Model</label>
-                        <select class="popup" id="model"></select>
+                        <input class="field model-field" id="model" type="text" list="modelList" autocomplete="off" spellcheck="false" aria-describedby="modelHint">
+                        <datalist id="modelList"></datalist>
                     </div>
                 </div>
-                <div class="footnote">The key is stored in your Keychain. <a href="https://platform.openai.com/api-keys">Get an API key</a></div>
+                <div class="footnote">The key is stored in your Keychain. <a id="keyLink" href="https://platform.openai.com/api-keys">Get an API key</a></div>
+                <div class="footnote" id="modelHint"></div>
             </div>
 
             <div class="group">

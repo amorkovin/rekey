@@ -3,14 +3,15 @@
 import {app, safeStorage} from 'electron';
 import Store from 'electron-store';
 import {randomUUID} from 'crypto';
-import {DEFAULT_MODEL, DEFAULT_SWITCH_LANGUAGE, getDefaultValues} from './default-values.js';
+import {DEFAULT_PROVIDER, DEFAULT_SWITCH_LANGUAGE, getDefaultValues, PROVIDER_IDS, PROVIDERS} from './default-values.js';
 
 export const store = new Store();
 
 export const RESULT_MODES = ['replace', 'copy', 'window'];
 
 const GENERAL_DEFAULTS = {
-    model: DEFAULT_MODEL,
+    provider: DEFAULT_PROVIDER,
+    models: {}, // provider id → model id typed by the user; missing or '' = the provider's default model
     showIndicator: true,
     restoreClipboard: true,
     playSound: false
@@ -22,11 +23,43 @@ const EMPTY_TRANSLATOR = {shortcut: '', languages: [], prompt: '', selectedLangu
 // ---------- General ----------
 
 export function getGeneral() {
-    return {...GENERAL_DEFAULTS, ...store.get('general', {})};
+    const saved = store.get('general', {});
+    const general = {...GENERAL_DEFAULTS, ...saved};
+    if (!PROVIDER_IDS.includes(general.provider)) {
+        general.provider = DEFAULT_PROVIDER;
+    }
+    // Builds before providers kept the OpenAI model in `model` (still written for them, see setModel)
+    if (!saved.models && saved.model) {
+        general.models = {openai: saved.model};
+    }
+    return general;
 }
 
 export function setGeneral(patch) {
     store.set('general', {...getGeneral(), ...patch});
+}
+
+// The model for a provider: what the user typed in Settings, or the provider's default
+export function modelFor(provider, general = getGeneral()) {
+    const saved = String(general.models?.[provider] ?? '').trim();
+    return saved || PROVIDERS[provider].defaultModel;
+}
+
+export function getActiveModel() {
+    const general = getGeneral();
+    return {provider: general.provider, model: modelFor(general.provider, general)};
+}
+
+// '' resets the provider to its default model
+export function setModel(provider, model) {
+    const general = getGeneral();
+    const models = {...general.models, [provider]: String(model ?? '').trim()};
+    const patch = {models};
+    if (provider === 'openai') {
+        // Older builds share this settings file and read the OpenAI model from `model`
+        patch.model = modelFor('openai', {models});
+    }
+    setGeneral(patch);
 }
 
 export function isPaused() {
@@ -115,7 +148,7 @@ export function needsOnboarding() {
     const done = store.get('onboardingDone');
     if (done === undefined) {
         // Installs from before onboarding existed: skip it if a key was already set up
-        const hasKey = !!store.get('openAiApiKey') || Object.keys(store.get('apiKeys', {})).length > 0;
+        const hasKey = !!store.get('openAiApiKey') || PROVIDER_IDS.some(id => Object.keys(store.get(keysPath(id), {})).length > 0);
         if (hasKey) {
             store.set('onboardingDone', true);
             return false;
@@ -129,23 +162,36 @@ export function setOnboardingDone() {
     store.set('onboardingDone', true);
 }
 
-// ---------- OpenAI API key (encrypted with the macOS Keychain via safeStorage) ----------
+// ---------- API keys (encrypted with the macOS Keychain via safeStorage) ----------
 
 // The installed app and `npm start` share the settings file but are different executables, and
-// their safeStorage Keychain secrets may differ. Each writes its own slot (`apiKeys.app` / `apiKeys.dev`);
+// their safeStorage Keychain secrets may differ. Each writes its own slot (`app` / `dev`);
 // when its own slot is missing it tries the other one (works if the Keychain secret is shared).
+// The OpenAI key stays in `apiKeys` (where builds before providers keep it); the others go to `providerKeys.<id>`.
 function keySlot() {
     return app.isPackaged ? 'app' : 'dev';
 }
 
-let cachedKey; // undefined = not loaded yet
+function keysPath(provider) {
+    return provider === 'openai' ? 'apiKeys' : `providerKeys.${provider}`;
+}
 
-export async function getApiKey() {
-    if (cachedKey !== undefined) {
-        return cachedKey;
+function checkProvider(provider) {
+    if (!PROVIDER_IDS.includes(provider)) {
+        throw new Error(`Unknown AI provider: ${provider}`);
+    }
+}
+
+const cachedKeys = new Map(); // provider → key ('' = none); missing = not loaded yet
+
+// The provider's key, or '' when none is saved. Defaults to the provider chosen in Settings.
+export async function getApiKey(provider = getGeneral().provider) {
+    checkProvider(provider);
+    if (cachedKeys.has(provider)) {
+        return cachedKeys.get(provider);
     }
 
-    const apiKeys = store.get('apiKeys', {});
+    const apiKeys = store.get(keysPath(provider), {});
     const own = keySlot();
     const slots = [own, ...Object.keys(apiKeys).filter(slot => slot !== own)];
 
@@ -156,57 +202,62 @@ export async function getApiKey() {
                 const {result} = await safeStorage.decryptStringAsync(Buffer.from(apiKeys[slot], 'base64'));
                 if (slot !== own) {
                     // Readable here too — keep a copy in our own slot
-                    await writeOwnSlot(result, false);
+                    await writeOwnSlot(provider, result, false);
                 }
-                cachedKey = result;
-                return cachedKey;
+                cachedKeys.set(provider, result);
+                return result;
             } catch (error) {
                 // Denied Keychain access, or encrypted by the other app with a secret we can't read.
                 // Don't cache: the user may allow access next time.
-                console.error(`Could not decrypt the API key (${slot}):`, error?.message);
+                console.error(`Could not decrypt the ${provider} API key (${slot}):`, error?.message);
             }
         }
         return '';
     }
 
-    // Migrate a plain-text key left by older builds
-    const legacy = store.get('openAiApiKey');
+    // Migrate a plain-text OpenAI key left by older builds
+    const legacy = provider === 'openai' && store.get('openAiApiKey');
     if (legacy) {
-        await setApiKey(legacy);
-        return cachedKey;
+        await setApiKey(legacy, 'openai');
+        return cachedKeys.get(provider);
     }
 
-    cachedKey = '';
-    return cachedKey;
+    cachedKeys.set(provider, '');
+    return '';
 }
 
-async function writeOwnSlot(value, dropOthers) {
-    const apiKeys = dropOthers ? {} : {...store.get('apiKeys', {})};
+async function writeOwnSlot(provider, value, dropOthers) {
+    const apiKeys = dropOthers ? {} : {...store.get(keysPath(provider), {})};
     if (value) {
         apiKeys[keySlot()] = (await safeStorage.encryptStringAsync(value)).toString('base64');
     } else {
         delete apiKeys[keySlot()];
     }
-    store.set('apiKeys', apiKeys);
+    store.set(keysPath(provider), apiKeys);
 }
 
-export async function setApiKey(key) {
+export async function setApiKey(key, provider = getGeneral().provider) {
+    checkProvider(provider);
     const value = String(key || '').trim();
 
     if (await safeStorage.isAsyncEncryptionAvailable()) {
         // A new key replaces the other app's copy too (it would be stale)
-        await writeOwnSlot(value, true);
-        store.delete('openAiApiKey');
-    } else {
+        await writeOwnSlot(provider, value, true);
+        if (provider === 'openai') {
+            store.delete('openAiApiKey');
+        }
+    } else if (provider === 'openai') {
         // No Keychain available (shouldn't happen on macOS) — keep the old plain-text behavior
         store.set('openAiApiKey', value);
+    } else {
+        throw new Error('The Keychain is not available, so the API key can’t be saved');
     }
 
-    cachedKey = value;
+    cachedKeys.set(provider, value);
 }
 
 // For the UI: never send the key itself to a renderer.
-export async function getApiKeyHint() {
-    const key = await getApiKey();
+export async function getApiKeyHint(provider = getGeneral().provider) {
+    const key = await getApiKey(provider);
     return {hasKey: !!key, last4: key ? key.slice(-4) : ''};
 }

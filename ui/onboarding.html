@@ -18,6 +18,7 @@
         .key-form { display: flex; flex-direction: column; gap: 6px; width: 380px; padding-top: 18px; text-align: left; }
         .key-form label { font-size: 12px; font-weight: 600; color: var(--text-2); }
         .key-form input { height: 32px; padding: 0 10px; border-radius: 7px; font-size: 14px; }
+        .key-form select { height: 32px; max-width: none; border-radius: 7px; font-size: 14px; margin-bottom: 6px; }
         .perm { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 440px; margin-top: 18px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; text-align: left; }
         .footer { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 18px; }
         .footer .side { width: 160px; display: flex; }
@@ -54,13 +55,15 @@
         </section>
 
         <section class="step" id="step-1" hidden>
-            <h1>Connect OpenAI</h1>
-            <p class="lead">Paste your API key. It stays in your Mac’s Keychain and is only sent to OpenAI.</p>
+            <h1>Connect an AI provider</h1>
+            <p class="lead">Pick a provider and paste your API key. The key stays in your Mac’s Keychain and is only sent to that provider.</p>
             <div class="key-form">
+                <label for="provider">Provider</label>
+                <select class="popup" id="provider"></select>
                 <label for="key">API key</label>
                 <input class="field" id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-proj-…">
                 <span class="status" id="keyStatus" aria-live="polite"></span>
-                <a href="https://platform.openai.com/api-keys" style="font-size: 12px">Where do I get a key?</a>
+                <a id="keyLink" href="https://platform.openai.com/api-keys" style="font-size: 12px">Where do I get a key?</a>
             </div>
         </section>
 
@@ -145,7 +148,7 @@
             if (key) {
                 $('next').disabled = true;
                 setStatus($('keyStatus'), 'muted', 'Checking…');
-                const reply = await ipcRenderer.invoke('onboarding:set-key', key);
+                const reply = await ipcRenderer.invoke('onboarding:set-key', {provider: $('provider').value, key});
                 $('next').disabled = false;
                 if (!reply.ok) {
                     setStatus($('keyStatus'), 'bad', reply.error);
@@ -170,6 +173,27 @@
     $('key').addEventListener('keydown', event => { if (event.key === 'Enter') next(); });
     $('openAx').addEventListener('click', () => ipcRenderer.send('settings:open-accessibility'));
 
+    // Placeholder, "already saved" status and key link for the chosen provider
+    function renderKey() {
+        const provider = info.providers.find(p => p.id === $('provider').value);
+        $('keyLink').href = provider.keyUrl;
+        $('key').placeholder = info.apiKey.hasKey ? '••••••••••••' + info.apiKey.last4 : provider.keyPlaceholder;
+        if (info.apiKey.hasKey) {
+            setStatus($('keyStatus'), 'ok', 'A key is already saved', SVG_CHECK);
+        } else {
+            $('keyStatus').textContent = '';
+        }
+        updateNext();
+    }
+
+    $('provider').addEventListener('change', async () => {
+        const provider = $('provider').value;
+        const reply = await ipcRenderer.invoke('onboarding:set-provider', provider);
+        if ($('provider').value !== provider) return; // changed again meanwhile
+        info.apiKey = reply.apiKey;
+        renderKey();
+    });
+
     ipcRenderer.invoke('onboarding:get').then(result => {
         info = result;
         const keys = $('exampleKeys');
@@ -179,10 +203,14 @@
         } else {
             keys.textContent = 'Press a shortcut';
         }
-        if (info.apiKey.hasKey) {
-            $('key').placeholder = '••••••••••••' + info.apiKey.last4;
-            setStatus($('keyStatus'), 'ok', 'A key is already saved', SVG_CHECK);
+        for (const provider of info.providers) {
+            const option = document.createElement('option');
+            option.value = provider.id;
+            option.textContent = provider.name;
+            $('provider').appendChild(option);
         }
+        $('provider').value = info.provider;
+        renderKey();
         render();
     });
 </script>

@@ -190,8 +190,9 @@
     }
 
     function errorText(reply) {
-        if (reply.code === 'NO_API_KEY') return 'Add your OpenAI API key in Settings → General.';
-        if (reply.status === 401) return 'OpenAI rejected the API key. Check it in Settings → General.';
+        const name = reply.provider || 'AI provider';
+        if (reply.code === 'NO_API_KEY') return 'Add your ' + name + ' API key in Settings → General.';
+        if (reply.status === 401) return name + ' rejected the API key. Check it in Settings → General.';
         return 'Translation failed: ' + reply.error;
     }
 

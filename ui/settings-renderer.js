@@ -191,32 +191,63 @@ function symbolsText(accelerator) {
 
 // ================= General =================
 
+function currentProvider() {
+    return data.providers.find(p => p.id === data.provider);
+}
+
 function renderKeyStatus(check) {
     const node = $('keyStatus');
     if (check === 'checking') return setStatus(node, 'muted', 'Checking…');
     switch (check.status) {
         case 'ok': return setStatus(node, 'ok', 'Connected', SVG_CHECK);
         case 'invalid': return setStatus(node, 'bad', check.message || 'Key rejected', SVG_CROSS);
-        case 'error': return setStatus(node, 'warn', check.message || 'Couldn’t reach OpenAI', SVG_WARN);
+        case 'error': return setStatus(node, 'warn', check.message || 'Couldn’t reach the provider', SVG_WARN);
         default: return setStatus(node, 'muted', 'Not set');
     }
 }
 
-function renderKeyField(apiKey) {
+function renderKeyField() {
+    const {apiKey} = data;
+    const provider = currentProvider();
     const input = $('apiKey');
     input.value = '';
-    input.placeholder = apiKey.hasKey ? '••••••••••••' + apiKey.last4 : 'sk-proj-…';
+    input.placeholder = apiKey.hasKey ? '••••••••••••' + apiKey.last4 : provider.keyPlaceholder;
     input.setAttribute('aria-description', apiKey.hasKey ? 'A key ending in ' + apiKey.last4 + ' is saved. Type a new key to replace it.' : 'No key saved');
+    $('keyLink').href = provider.keyUrl;
+    $('keyLink').textContent = 'Get an API key from ' + (provider.shortName || provider.name);
 }
 
-function renderModels(models) {
-    const select = $('model');
-    const current = data.general.model;
-    const list = models.includes(current) ? models : [current, ...models];
-    select.textContent = '';
-    list.forEach(id => select.appendChild(el('option', {value: id, text: id})));
-    select.value = current;
-    $('modelNote').textContent = 'Uses the model from General (' + current + ')';
+function renderModel() {
+    const provider = currentProvider();
+    $('model').value = data.model;
+    $('model').placeholder = provider.defaultModel;
+    const list = $('modelList');
+    list.textContent = '';
+    data.models.forEach(id => list.appendChild(el('option', {value: id})));
+    $('modelHint').textContent = data.model === provider.defaultModel
+        ? 'Default model for ' + provider.name + '. Type another model id to use it.'
+        : 'Default for ' + provider.name + ': ' + provider.defaultModel + '. Clear the field to go back to it.';
+    $('modelNote').textContent = 'Uses the model from General (' + data.model + ')';
+}
+
+// Fills the General tab for data.provider and checks its key in the background
+function renderProvider() {
+    $('provider').value = data.provider;
+    renderKeyField();
+    renderModel();
+
+    if (!data.apiKey.hasKey) {
+        renderKeyStatus({status: 'none'});
+        return;
+    }
+    renderKeyStatus('checking');
+    const provider = data.provider;
+    ipcRenderer.invoke('settings:check-key', provider).then(check => {
+        if (data.provider !== provider) return; // switched meanwhile
+        data.models = check.models;
+        renderKeyStatus(check);
+        renderModel();
+    });
 }
 
 async function refreshAccessibility() {
@@ -230,37 +261,43 @@ async function refreshAccessibility() {
 }
 
 function initGeneral() {
-    const {general, apiKey} = data;
-    renderKeyField(apiKey);
-    renderModels(data.models);
+    const {general} = data;
+    data.providers.forEach(p => $('provider').appendChild(el('option', {value: p.id, text: p.name})));
+    renderProvider();
 
-    if (apiKey.hasKey) {
-        renderKeyStatus('checking');
-        ipcRenderer.invoke('settings:check-key').then(check => {
-            renderKeyStatus(check);
-            renderModels(check.models);
-        });
-    } else {
-        renderKeyStatus({status: 'none'});
-    }
+    $('provider').addEventListener('change', async () => {
+        const reply = await ipcRenderer.invoke('settings:set-provider', $('provider').value);
+        Object.assign(data, reply);
+        renderProvider();
+    });
 
     $('apiKey').addEventListener('change', async () => {
         const key = $('apiKey').value.trim();
         if (!key) return;
+        const provider = data.provider;
         renderKeyStatus('checking');
-        const result = await ipcRenderer.invoke('settings:set-api-key', key);
+        const result = await ipcRenderer.invoke('settings:set-api-key', {provider, key});
+        if (data.provider !== provider) return;
         data.apiKey = result.apiKey;
-        renderKeyField(result.apiKey);
+        data.models = result.models;
+        renderKeyField();
         renderKeyStatus(result);
-        renderModels(result.models);
+        renderModel();
     });
     $('apiKey').addEventListener('keydown', event => {
         if (event.key === 'Enter') $('apiKey').blur();
     });
 
+    // Saved on change (blur, Enter or a suggestion picked); an empty field goes back to the default model
     $('model').addEventListener('change', async () => {
-        data.general = await ipcRenderer.invoke('settings:set-general', {model: $('model').value});
-        renderModels([...$('model').options].map(o => o.value));
+        const reply = await ipcRenderer.invoke('settings:set-model', {provider: data.provider, model: $('model').value});
+        if (reply.provider !== data.provider) return;
+        data.general = reply.general;
+        data.model = reply.model;
+        renderModel();
+    });
+    $('model').addEventListener('keydown', event => {
+        if (event.key === 'Enter') $('model').blur();
     });
 
     for (const id of ['showIndicator', 'restoreClipboard', 'playSound']) {

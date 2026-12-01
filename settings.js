@@ -3,11 +3,11 @@ import {app, BrowserWindow, ipcMain, nativeTheme, shell, systemPreferences} from
 import path from "path";
 import {fileURLToPath} from "url";
 import {
-    getActions, getApiKey, getApiKeyHint, getGeneral, getTranslatorPrefs, newAction,
-    setActions, setApiKey, setGeneral, setTranslatorPrefs
+    getActions, getActiveModel, getApiKey, getApiKeyHint, getGeneral, getTranslatorPrefs, modelFor, newAction,
+    setActions, setApiKey, setGeneral, setModel, setTranslatorPrefs
 } from "./store.js";
-import {chatModelsOnly, listModels, requestGPT} from "./utils.js";
-import {DEFAULT_TRANSLATOR_PROMPT, FALLBACK_MODELS} from "./default-values.js";
+import {ask, listModels} from "./providers.js";
+import {DEFAULT_TRANSLATOR_PROMPT, PROVIDER_IDS, PROVIDERS, providerName} from "./default-values.js";
 import {getShortcutFailures, registerShortcuts, suspendShortcuts} from "./shortcuts.js";
 import {ACCESSIBILITY_SETTINGS_URL} from "./shortcut-prompt.js";
 import {bus} from "./bus.js";
@@ -18,7 +18,7 @@ export const SETTINGS_TABS = ['general', 'actions', 'translator'];
 
 let settingsWindow = null;
 let shortcutsSuspended = false;
-let modelCache = null; // model ids from OpenAI for the current key
+const modelCache = new Map(); // provider → model ids fetched with its current key
 
 // One window, reused: menu clicks focus it and switch the tab instead of opening another
 export function showSettings(tab = 'general') {
@@ -79,22 +79,48 @@ function isAccessibilityAllowed() {
     return process.platform !== 'darwin' || systemPreferences.isTrustedAccessibilityClient(false);
 }
 
-// {status: 'ok'|'invalid'|'error'|'none', message, models}
-async function checkApiKey() {
-    const key = await getApiKey();
+function checkProvider(provider) {
+    if (!PROVIDER_IDS.includes(provider)) {
+        throw new Error(`Unknown AI provider: ${provider}`);
+    }
+}
+
+// Model suggestions for the Model field: the provider's own list, or our short fallback list
+function modelSuggestions(provider) {
+    return modelCache.get(provider)?.length ? modelCache.get(provider) : PROVIDERS[provider].models;
+}
+
+// What the General tab shows for a provider (no key check yet)
+async function providerState(provider) {
+    return {
+        provider,
+        model: modelFor(provider),
+        models: modelSuggestions(provider),
+        apiKey: await getApiKeyHint(provider)
+    };
+}
+
+// {provider, status: 'ok'|'invalid'|'error'|'none', message, models, apiKey}
+async function checkApiKey(provider) {
+    checkProvider(provider);
+    const key = await getApiKey(provider);
+    const apiKey = await getApiKeyHint(provider);
     if (!key) {
-        modelCache = null;
-        return {status: 'none', models: FALLBACK_MODELS};
+        modelCache.delete(provider);
+        return {provider, status: 'none', models: modelSuggestions(provider), apiKey};
     }
     try {
-        modelCache = chatModelsOnly(await listModels(key));
-        return {status: 'ok', models: modelCache.length ? modelCache : FALLBACK_MODELS};
+        modelCache.set(provider, await listModels(provider, key));
+        return {provider, status: 'ok', models: modelSuggestions(provider), apiKey};
     } catch (error) {
-        console.error('API key check failed:', error?.message);
+        console.error(`API key check failed (${provider}):`, error?.message);
+        const name = providerName(provider);
         return {
+            provider,
             status: error.status === 401 ? 'invalid' : 'error',
-            message: error.status === 401 ? 'Key rejected by OpenAI' : 'Couldn’t reach OpenAI',
-            models: FALLBACK_MODELS
+            message: error.status === 401 ? `Key rejected by ${name}` : `Couldn’t reach ${name}`,
+            models: modelSuggestions(provider),
+            apiKey
         };
     }
 }
@@ -102,11 +128,12 @@ async function checkApiKey() {
 // ---------- IPC (registered once at module load) ----------
 
 ipcMain.handle('settings:get', async () => {
+    const general = getGeneral();
     return {
-        general: getGeneral(),
+        general,
         openAtLogin: app.getLoginItemSettings().openAtLogin,
-        apiKey: await getApiKeyHint(),
-        models: modelCache || FALLBACK_MODELS,
+        providers: PROVIDER_IDS.map(id => ({id, ...PROVIDERS[id]})),
+        ...await providerState(general.provider),
         accessibility: isAccessibilityAllowed(),
         actions: getActions(),
         translator: getTranslatorPrefs(),
@@ -115,17 +142,39 @@ ipcMain.handle('settings:get', async () => {
     };
 });
 
-ipcMain.handle('settings:check-key', () => checkApiKey());
+ipcMain.handle('settings:check-key', (event, provider) => checkApiKey(provider));
 
-ipcMain.handle('settings:set-api-key', async (event, key) => {
-    await setApiKey(key);
-    const check = await checkApiKey();
+ipcMain.handle('settings:set-api-key', async (event, {provider, key}) => {
+    checkProvider(provider);
+    await setApiKey(key, provider);
+    const check = await checkApiKey(provider);
     bus.emit('settings-changed');
-    return {...check, apiKey: await getApiKeyHint()};
+    return check;
+});
+
+// Switches the provider used by actions and the translation window
+ipcMain.handle('settings:set-provider', async (event, provider) => {
+    checkProvider(provider);
+    setGeneral({provider});
+    bus.emit('settings-changed');
+    return {general: getGeneral(), ...await providerState(provider)};
+});
+
+// '' goes back to the provider's default model
+ipcMain.handle('settings:set-model', (event, {provider, model}) => {
+    checkProvider(provider);
+    setModel(provider, model);
+    bus.emit('settings-changed');
+    return {general: getGeneral(), provider, model: modelFor(provider)};
 });
 
 ipcMain.handle('settings:set-general', (event, patch) => {
-    setGeneral(patch);
+    // Provider and models have their own handlers above
+    const allowed = {};
+    for (const key of ['showIndicator', 'restoreClipboard', 'playSound']) {
+        if (key in patch) allowed[key] = !!patch[key];
+    }
+    setGeneral(allowed);
     bus.emit('settings-changed');
     return getGeneral();
 });
@@ -176,9 +225,12 @@ ipcMain.handle('settings:resume-shortcuts', () => {
 ipcMain.handle('settings:try-action', async (event, {prompt, text}) => {
     try {
         const filled = String(prompt).replace(/%text%/g, () => text);
-        const result = await requestGPT(filled, await getApiKey(), {model: getGeneral().model});
+        const result = await ask(filled);
         return {ok: true, text: result};
     } catch (error) {
-        return {ok: false, error: error.code === 'NO_API_KEY' ? 'Add your OpenAI API key in General first.' : error.message};
+        return {
+            ok: false,
+            error: error.code === 'NO_API_KEY' ? `Add your ${providerName(getActiveModel().provider)} API key in General first.` : error.message
+        };
     }
 });

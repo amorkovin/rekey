@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    :root { --bg: #FFFFFF; --text: #1D1D1F; --text-2: #6E6E73; --bar: #F5F5F7; --border: rgba(0,0,0,.12); --sel: #B3D7FF; --step: #0A84FF; }
+    @media (prefers-color-scheme: dark) {
+        :root { --bg: #1E1E1E; --text: #F2F2F7; --text-2: #98989D; --bar: #2A2A2C; --border: rgba(255,255,255,.14); --sel: #3F638B; }
+    }
+    html, body { margin: 0; background: transparent; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
+    .row { display: flex; gap: 36px; padding: 18px 40px 40px; align-items: flex-start; }
+    .col { width: 440px; }
+    .caption { display: flex; align-items: center; gap: 10px; margin: 0 0 14px 2px; color: var(--text); font-size: 15px; font-weight: 600; }
+    .num { width: 22px; height: 22px; border-radius: 50%; background: var(--step); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+    .kbd { display: inline-flex; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; align-items: center; justify-content: center;
+        border-radius: 5px; border: 1px solid var(--border); background: var(--bar); font-size: 12px; font-weight: 500; margin-left: 2px; }
+    .win { position: relative; height: 250px; border-radius: 11px; background: var(--bg);
+        box-shadow: 0 0 0 .5px rgba(0,0,0,.28), 0 18px 40px rgba(0,0,0,.22), 0 4px 10px rgba(0,0,0,.10); }
+    @media (prefers-color-scheme: dark) { .win { box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 18px 40px rgba(0,0,0,.45); } }
+    .bar { height: 38px; border-radius: 11px 11px 0 0; background: var(--bar); border-bottom: 1px solid var(--border); position: relative; }
+    .bar .t { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--text); }
+    .lights { position: absolute; left: 12px; top: 13px; display: flex; gap: 8px; }
+    .lights i { width: 12px; height: 12px; border-radius: 50%; }
+    .doc { padding: 18px 22px; font-size: 15px; line-height: 1.6; color: var(--text); }
+    .doc p { margin: 0 0 10px; }
+    .sel { background: var(--sel); border-radius: 2px; }
+    .ind { position: absolute; border: 0; width: 244px; height: 56px; }
+    .cursor { position: absolute; width: 18px; }
+    .muted { color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="row">
+    <div class="col">
+        <div class="caption"><span class="num">1</span>Select text and press <span><span class="kbd">⌃</span><span class="kbd">⌥</span><span class="kbd">⇧</span><span class="kbd">G</span></span></div>
+        <div class="win">
+            <div class="bar"><div class="lights"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div><div class="t">Email draft</div></div>
+            <div class="doc">
+                <p>Hi team,</p>
+                <p><span class="sel">i think we should moved the release on friday, becuase the docs isnt ready yet and their is still two bugs open.</span></p>
+                <p class="muted">Thanks!</p>
+            </div>
+            <svg class="cursor" style="left: 186px; top: 146px" viewBox="0 0 12 19"><path d="M1 1v15l3.6-3.4 2.6 5.8 2.2-1-2.6-5.6H12z" fill="#000" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/></svg>
+            <iframe class="ind" style="left: 196px; top: 160px" src="ui/indicator.html?state=%7B%22kind%22%3A%22working%22%2C%22label%22%3A%22Fix%20grammar%22%2C%22hint%22%3A%22esc%20to%20cancel%22%7D"></iframe>
+        </div>
+    </div>
+    <div class="col">
+        <div class="caption"><span class="num">2</span>The answer replaces the selection</div>
+        <div class="win">
+            <div class="bar"><div class="lights"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div><div class="t">Email draft</div></div>
+            <div class="doc">
+                <p>Hi team,</p>
+                <p>I think we should move the release to Friday, because the docs aren't ready yet and there are still two bugs open.</p>
+                <p class="muted">Thanks!</p>
+            </div>
+            <svg class="cursor" style="left: 186px; top: 146px" viewBox="0 0 12 19"><path d="M1 1v15l3.6-3.4 2.6 5.8 2.2-1-2.6-5.6H12z" fill="#000" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/></svg>
+            <iframe class="ind" style="left: 196px; top: 160px" src="ui/indicator.html?state=%7B%22kind%22%3A%22done%22%2C%22label%22%3A%22Replaced%22%2C%22hint%22%3A%22%E2%8C%98Z%20to%20undo%22%7D"></iframe>
+        </div>
+    </div>
+</div>
+</body>
+</html>

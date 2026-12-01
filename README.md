@@ -1,6 +1,46 @@
 # Rekey
 
-Rekey is a macOS menu-bar app (no Dock icon) built with Electron. Each **action** has a name, a shortcut and a prompt: select text in any app, press the shortcut, and Rekey sends the text to OpenAI with that prompt and puts the answer back. A separate shortcut opens a translation window.
+**AI text actions on a hotkey, in any Mac app.** Select text, press a shortcut — Rekey fixes the grammar, rewrites, translates or explains it with OpenAI and puts the answer right back where you were typing. No copy-pasting into a chat window, no switching apps.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png">
+    <img src="docs/screenshots/hero-light.png" alt="Selected text with the Fix grammar indicator next to the cursor, then the corrected text pasted in its place" width="860">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/amorkovin/rekey/releases/latest"><b>⬇ Download Rekey for macOS</b></a>
+  &nbsp;·&nbsp; Apple Silicon and Intel &nbsp;·&nbsp; macOS 13 or later
+</p>
+
+- **Works everywhere you type.** Mail, Slack, Notes, the browser, your IDE — if you can select text there, Rekey can rewrite it.
+- **Your own actions.** Each action is a name, a shortcut and a prompt. Fix grammar, simplify, translate, make it polite, turn notes into a bullet list — whatever you can describe.
+- **Three ways to get the answer.** Replace the selection (undo with `⌘Z`), copy it to the clipboard, or show it in a small window.
+- **Stays out of the way.** Lives in the menu bar, no Dock icon. A small pill next to the cursor shows what is running; `Esc` cancels.
+- **Careful with your stuff.** On an error your text is left as it was, and the clipboard is restored after a replace — images and rich text included.
+- **A translation window too.** `⌃⇧T` opens it with the selected text already translated.
+- **Your key, your model.** Bring your own OpenAI API key (stored encrypted in the macOS Keychain) and pick the model — `gpt-4o-mini` by default.
+
+## Install
+
+1. Download the `.dmg` from the [latest release](https://github.com/amorkovin/rekey/releases/latest): `Rekey-<version>-arm64.dmg` for Apple Silicon (M1 and later), `Rekey-<version>.dmg` for Intel. A `.zip` of the same app is there too.
+2. Open it and drag **Rekey** to **Applications**.
+3. Rekey is not notarized by Apple, so macOS blocks the first launch. Run this once in Terminal, then open Rekey as usual:
+
+   ```bash
+   xattr -cr /Applications/Rekey.app
+   ```
+
+   Or try to open it, click **Done**, and then click **Open Anyway** in **System Settings → Privacy & Security**.
+4. A welcome window walks through the setup: paste your [OpenAI API key](https://platform.openai.com/api-keys), then allow Accessibility (see [macOS permissions](#macos-permissions)).
+5. Select some text in TextEdit and press `⌃⌥⇧G`. On first use macOS asks whether Rekey may control **System Events** — allow it.
+
+You need an OpenAI account with API credits; requests are billed by OpenAI to your key. The selected text is sent only to OpenAI, straight from your Mac.
+
+To build the app yourself, see [Development](#development).
+
+**Upgrading from GPT Translator** (the old name): quit and delete `/Applications/GPT Translator.app`, remove **GPT Translator** from the Accessibility list, then install Rekey. Settings carry over.
 
 ## Features
 
@@ -25,20 +65,43 @@ Default actions on a fresh install:
 
 Actions are edited in **Settings → Actions**: name, shortcut (click the field and press the keys), result mode, on/off switch and prompt. A prompt uses `%text%` for the selected text. **Try on sample text…** runs the prompt without leaving Settings.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/actions-dark.png">
+    <img src="docs/screenshots/actions-light.png" alt="Settings → Actions: a list of actions with their shortcuts, and the Fix grammar action's name, shortcut, result mode and prompt" width="640">
+  </picture>
+</p>
+
+With **Show in window**, the answer opens in a small window you can copy from or listen to — handy for "explain this" or "summarize" actions where you don't want to touch the original text:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/result-dark.png">
+    <img src="docs/screenshots/result-light.png" alt="Result window titled Explain with the answer, a speak button and a Copy button" width="480">
+  </picture>
+</p>
+
 If something goes wrong, the indicator shows a short reason with a button (**Settings**, **Fix** or **Details**) and the document is left as it was. With the indicator turned off, a dialog explains the error instead.
 
 ### Translation window
 
 `⌃⇧T` opens the translation window. Text selected in the frontmost app is copied into it and translated right away; you can also type or paste text.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/translate-dark.png">
+    <img src="docs/screenshots/translate-light.png" alt="Translation window: Russian text detected automatically and its English translation, with language buttons and Copy" width="560">
+  </picture>
+</p>
+
 | Shortcut | Action |
 |---|---|
 | `⌘↩` | Translate |
-| `⌥↑` / `⌥↓` | Previous / next language (translates again) |
+| `⌘←` / `⌘→` | Previous / next language (translates again); configurable in **Settings → Translator** |
 | `⌘⌥C` | Copy the translation |
 | `Esc` | Close |
 
-The source language is detected automatically. Both the text and the translation can be read aloud (macOS speech). The shortcut, languages (drag to reorder) and prompt (`%text%`, `%lang%`) are in **Settings → Translator**.
+The source language is detected automatically. Both the text and the translation can be read aloud (macOS speech). The shortcut, the previous/next language keys, languages (drag to reorder) and prompt (`%text%`, `%lang%`) are in **Settings → Translator**. Because `⌘←` / `⌘→` switch languages, they no longer move the cursor to the start/end of a line in the text field; pick other keys if you need that.
 
 ### Menu
 
@@ -50,16 +113,26 @@ One window with three tabs. Changes are saved as you make them — there is no S
 
 - **General** — OpenAI API key (checked with OpenAI, stored encrypted in the Keychain), model, Open Rekey at login, Show progress next to the cursor, Restore clipboard after replacing text, Play a sound when done, Accessibility status.
 - **Actions** — the list of actions and their settings.
-- **Translator** — translation window shortcut, languages and prompt.
+- **Translator** — translation window shortcut, previous/next language keys, languages and prompt.
 
-## Install
+<table>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/general-dark.png">
+        <img src="docs/screenshots/general-light.png" alt="Settings → General: OpenAI API key connected, model, behavior switches and Accessibility status">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/translator-settings-dark.png">
+        <img src="docs/screenshots/translator-settings-light.png" alt="Settings → Translator: shortcuts, languages and the translation prompt">
+      </picture>
+    </td>
+  </tr>
+</table>
 
-1. Build the app (see [Build](#build)) or take an existing build from `dist/`.
-2. Open `dist/Rekey-<version>-arm64.dmg` (Apple Silicon) or `dist/Rekey-<version>.dmg` (Intel) and drag **Rekey** to **Applications**.
-3. Launch it. On the first run a welcome window walks through the setup: paste your OpenAI API key, then allow Accessibility (see [macOS permissions](#macos-permissions)).
-4. Select some text in TextEdit and press `⌃⌥⇧G`. On first use macOS asks whether Rekey may control **System Events** — allow it.
-
-The build is not notarized. On another Mac, clear the quarantine flag after copying: `xattr -cr "/Applications/Rekey.app"`.
+Rekey follows the system appearance — light or dark.
 
 ## macOS permissions
 
@@ -87,8 +160,6 @@ The same applies to `Electron.app` after `npm ci` or an Electron upgrade: remove
 ### Keychain prompt after a new build
 
 The API key is encrypted with a secret that Electron keeps in the login Keychain (an item whose name ends in **Safe Storage**). Because each ad-hoc build has a new signature, the first request after installing a new build may make macOS ask whether Rekey may use that Keychain item. Enter your login password and click **Always Allow**. If you click **Deny**, Rekey behaves as if no key is set.
-
-Upgrading from GPT Translator: quit and delete `/Applications/GPT Translator.app`, remove **GPT Translator** from the Accessibility list, then install Rekey. Settings carry over.
 
 ## Development
 
@@ -133,6 +204,14 @@ swift scripts/draw-icon.swift /tmp/icon-1024.png   # app icon source
 
 For the app icon, resize the 1024 px PNG into `icon_new.iconset/` (16–512 px at @1x and @2x, e.g. with `sips -z`), then run `iconutil -c icns icon_new.iconset -o icon.icns` and copy the 1024 px PNG to `icon.png`. Menu-bar icons are macOS template images (black on transparent), so macOS recolors them for light and dark menu bars.
 
+### Screenshots
+
+The screenshots in this README are rendered from the real windows in `ui/` with sample data (headless Google Chrome, `scripts/screenshots/stub.js` in place of Electron). After changing the UI, regenerate them:
+
+```bash
+scripts/screenshots/render.sh
+```
+
 ## Settings and data
 
 Settings are stored in:
@@ -148,7 +227,7 @@ The file is outside the app, so it survives reinstalling, and it is shared by th
 | `apiKeys` | OpenAI API key encrypted with Electron `safeStorage` (Keychain): `app` written by the installed build, `dev` by `npm start` |
 | `actions` | Actions: `[{ id, name, shortcut, prompt, mode, enabled }]`, `mode` is `replace`, `copy` or `window` |
 | `general` | `{ model, showIndicator, restoreClipboard, playSound }` |
-| `preferencesTextareaTranslator` | Translation window: `{ shortcut, languages, prompt, selectedLanguage }` |
+| `preferencesTextareaTranslator` | Translation window: `{ shortcut, languages, prompt, selectedLanguage, switchPrev, switchNext }` |
 | `paused` | `true` while Rekey is paused from the menu |
 | `onboardingDone` | The welcome window was finished |
 | `promptsSettings` | Hotkeys from older builds (`[{ shortcut, prompt }]`), copied into `actions` on first launch and no longer used |
@@ -195,6 +274,6 @@ Main process (repo root):
 
 Windows (`ui/`): `settings.html` + `settings-renderer.js`, `translate.html`, `result.html`, `onboarding.html`, `indicator.html`; shared `ui.css` (light and dark), `shared.js` (key caps, DOM helpers), `speak.js` (speak buttons).
 
-Other: `build/entitlements.mac.plist` (hardened-runtime entitlements), `scripts/` (icon drawing).
+Other: `build/entitlements.mac.plist` (hardened-runtime entitlements), `scripts/` (icon drawing, README screenshots).
 
 See also [CHANGELOG.md](CHANGELOG.md) and [BACKLOG.md](BACKLOG.md).

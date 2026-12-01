@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    html, body { margin: 0; background: transparent; }
+    .win { position: absolute; left: 40px; top: 30px; border-radius: 11px; overflow: hidden;
+        box-shadow: 0 0 0 .5px rgba(0,0,0,.28), 0 18px 40px rgba(0,0,0,.28), 0 4px 10px rgba(0,0,0,.12); }
+    @media (prefers-color-scheme: dark) { .win { box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 18px 40px rgba(0,0,0,.45); } }
+    iframe { display: block; border: 0; }
+    .lights { position: absolute; display: flex; gap: 8px; }
+    .lights i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.18); }
+</style>
+</head>
+<body>
+<div class="win" id="win">
+    <iframe id="f"></iframe>
+    <div class="lights" id="lights"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
+</div>
+<script>
+    const p = new URLSearchParams(location.search);
+    const w = +p.get('w'), h = +p.get('h');
+    const f = document.getElementById('f');
+    f.style.width = w + 'px';
+    f.style.height = h + 'px';
+    f.src = p.get('src');
+    const lights = document.getElementById('lights');
+    lights.style.left = '12px';
+    lights.style.top = (p.get('tl') || 9) + 'px';
+</script>
+</body>
+</html>

@@ -2,6 +2,34 @@
 
 Notable changes to Rekey (formerly GPT Translator). Newest first. The app version in `package.json` is still `1.0.0`, so entries are dated.
 
+## 2026-12-01 — redesign
+
+New look from the design mockups, plus the features they show.
+
+### Added
+
+- **Settings** is one window with three tabs — General, Actions, Translator — instead of three separate windows. Changes are saved as you make them; there is no Save button. Light and dark appearance.
+- **Actions** (the old prompt hotkeys) have a name, an on/off switch and a result mode: replace the selection, copy the answer to the clipboard, or show it in a window. Shortcuts are recorded by pressing the keys; conflicts and shortcuts taken by other apps are reported next to the field. **Try on sample text…** runs a prompt from Settings.
+- A **progress indicator** next to the cursor shows the running action; `Esc` cancels it. It also reports "Replaced", "Copied", "Select some text first" and errors with a button to fix them.
+- **General** settings: model picker (list loaded from OpenAI), API key check ("Connected"), Open Rekey at login, Restore clipboard after replacing text, Play a sound when done, show/hide the indicator, Accessibility status.
+- **Welcome window** on the first run: what Rekey does, the OpenAI key, Accessibility access.
+- **Menu**: status line (ready with the model, paused, no API key), enabled actions with their shortcuts (click to run), Edit Actions…, Pause / Resume Rekey.
+- **Translation window**: takes the selected text when opened with its shortcut and translates it right away, language buttons instead of a drop-down (switching re-translates), detected source language, speak/stop toggles, `Esc` closes.
+- Default actions on a fresh install: Fix grammar, Simplify, Translate to English, Translate to Ukrainian.
+
+### Changed
+
+- The OpenAI API key is stored encrypted with the macOS Keychain (Electron `safeStorage`) instead of plain text, and is never sent to a window. After installing a new build macOS may ask once for Keychain access — click **Always Allow**.
+- Existing prompt hotkeys are kept: they become actions named after their prompt ("Translate to Ukrainian") or "Action N".
+- After replacing text the previous clipboard content (including images and rich text) is put back; turn this off in General.
+- Bootstrap is no longer used.
+
+### Fixed
+
+- Reading text aloud passed it through the shell (`say "…"`), so `$(…)` or backticks in the text were executed. The text now goes to `say` through stdin.
+- Opening a settings window from the menu created a new hidden window every time.
+- `$&` / `$1` in the selected text were treated as replacement patterns when filling the prompt.
+
 ## 2026-12-01
 
 The app is renamed to Rekey.

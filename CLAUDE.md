@@ -4,12 +4,12 @@ Notes for Claude Code. What the app does, how to install, build, grant permissio
 
 ## Project in one paragraph
 
-Rekey (formerly GPT Translator): a personal macOS menu-bar Electron app. Prompt hotkeys cut the selected text (emulated `Cmd+X` via `osascript` → System Events), send it to OpenAI (`gpt-4o-mini`) and paste the answer back (`Cmd+V`); a second hotkey opens a translation window. Plain ES modules at repo root, vanilla JS + Bootstrap, no build step, no tests, no linter. The owner communicates in Russian.
+Rekey (formerly GPT Translator): a personal macOS menu-bar Electron app. **Actions** (name + shortcut + prompt + result mode) take the selected text (emulated `Cmd+X`/`Cmd+C` via `osascript` → System Events), send it to OpenAI (model picked in Settings, default `gpt-4o-mini`) and replace the selection (`Cmd+V`), copy the answer or show it in a window; another shortcut opens a translation window. Main-process ES modules at repo root, windows in `ui/` (vanilla JS + plain CSS in `ui/ui.css`), no build step, no tests, no linter. The UI follows the design canvas at https://claude.ai/artifact/DtdP5qYu6YKGPfjCuPGVNV. The owner communicates in Russian.
 
 ## Decisions
 
 - Stay on Electron (currently 45.x). A native Swift rewrite was considered and rejected — fix problems within Electron.
-- Keep it simple: vanilla JS + Bootstrap, no bundler or framework.
+- Keep it simple: vanilla JS + plain CSS, no bundler or framework. (Bootstrap was dropped in the 2026-12-01 redesign.)
 
 ## Commands
 
@@ -30,23 +30,26 @@ npm run dist   # build dmg/zip into dist/ (ad-hoc signed)
 
 ## Code rules and gotchas
 
-- **Electron 45 clipboard is async**: `clipboard.readText()` / `writeText()` return Promises; always `await`. `clear()` is sync. When upgrading Electron, diff API signatures in `electron.d.ts`.
-- **Register `ipcMain.on(...)` once at module level**, never inside a window-creation function (that duplicated handlers → several OpenAI requests per click). Handlers reply via `event.reply` / `event.sender`.
-- **Keystroke timing is fragile**: the 800 ms delay before `Cmd+X` lets the user release the hotkey modifiers. History shows many failed variants (Cmd+C, 300 ms, `keystroke` instead of `key code`). Change only with a clear reason and manual testing in several apps. `Cmd+X` is intentional — the paste replaces the cut region.
-- **Hotkey flow** (`shortcut-prompt.js`) uses `requestGPT` (throws); the translation window uses `workWithGPT` (returns `'Translation error: …'`). In the hotkey flow: errors → `dialog.showMessageBox` (osascript `1002` → Accessibility, `-1743` → Automation, with a button to the settings pane); tray icon restored in `finally`; on API error the cut text is pasted back; never paste error text into the user's document.
-- **Never log the raw axios error** — it contains the `Authorization` header with the API key. Log `error.message`.
-- **Settings file is shared**: `~/Library/Application Support/hotkey-translator-electron/config.json` is used by both `npm start` and the installed app (folder name comes from `name` in `package.json`). Don't put test values there without telling the user.
-- Windows use `nodeIntegration: true, contextIsolation: false` (renderers `require('electron')`); no preload scripts.
-- Circular import: `prompts-settings.js` / `translate-textarea.js` import `resetShortcuts` from `main.mjs`, which imports them — works because it's only called at runtime.
-- `translater.js` is dead code; `update-tray-icon` IPC has no sender; `electron-rebuild` devDependency is unused.
-- `speakText` uses `exec('say "…"')` with weak escaping (`$(...)`, backticks) — prefer `execFile('say', [text])` when touching it.
-- Settings windows create a new `BrowserWindow` on every menu click and only hide on close, so hidden windows accumulate.
-- Function name typo `propmtsSettingWindow` is used across files — rename everywhere or nowhere.
+- **Electron 45 clipboard is async**: `clipboard.readText()` / `writeText()` / `read()` / `write()` return Promises; always `await`. `clear()` is sync. `snapshotClipboard()` / `restoreClipboard()` in `utils.js` save and restore all formats via `ClipboardItem`. When upgrading Electron, diff API signatures in `electron.d.ts`.
+- **Register `ipcMain.on/handle(...)` once at module level**, never inside a window-creation function (that duplicated handlers → several OpenAI requests per click). Renderers use `ipcRenderer.invoke` for request/response.
+- **Modules talk through `bus.js`** (`settings-changed`, `busy`, `open-settings`) so they don't import each other in cycles; `main.mjs` wires them up. Don't import `settings.js` / `tray.js` from the action flow.
+- **Keystroke timing is fragile**: the 800 ms delay before `Cmd+X`/`Cmd+C` lets the user release the hotkey modifiers. History shows many failed variants (300 ms, `keystroke` instead of `key code`). An early `Cmd+C` attempt failed together with `keystroke`; with key codes it is now used for the copy/window result modes and the translation window. Change only with a clear reason and manual testing in several apps. Replace mode uses `Cmd+X` on purpose — the paste replaces the cut region.
+- **Clipboard restore waits 600 ms after `Cmd+V`** (`RESTORE_CLIPBOARD_DELAY_MS` in `shortcut-prompt.js`): the target app reads the clipboard asynchronously; restoring earlier pastes the old content.
+- **Action flow** (`shortcut-prompt.js`) uses `requestGPT` (throws, `error.code` `NO_API_KEY`/`CANCELED`, `error.status`); the translation window shows errors itself. One action at a time. `Esc` is registered as a global shortcut only while an action runs. On error or cancel after a cut, the cut text is pasted back; never paste error text into the user's document. Errors go to the indicator (button → Settings / detailed dialog); if the indicator is off, to `dialog.showMessageBox` (osascript `1002` → Accessibility, `-1743` → Automation).
+- **The indicator window must never take focus** (`focusable: false`, `type: 'panel'`, `showInactive()`), otherwise the emulated `Cmd+V` lands in it. The page reports its size via `indicator-size`, then the window is placed by the cursor.
+- **Global shortcuts** are (re)registered only in `shortcuts.js` (`registerShortcuts()` → list of failures). While the Settings recorder listens for keys, shortcuts are suspended (`settings:suspend-shortcuts` / `resume`) — otherwise the OS delivers them to Rekey instead of the window.
+- **API key**: encrypted with `safeStorage` in `store.js`, slots `apiKeys.app` (packaged) / `apiKeys.dev` (`npm start`); never send it to a renderer (`getApiKeyHint()` gives `hasKey` + last 4). Ad-hoc builds may trigger a Keychain access prompt after each new build.
+- **Never log the raw axios error** — it contains the `Authorization` header with the API key. `utils.js` converts it to a plain `Error` (`toOpenAiError`); log `error.message`.
+- **Settings file is shared**: `~/Library/Application Support/hotkey-translator-electron/config.json` is used by both `npm start` and the installed app (folder name comes from `name` in `package.json`). Don't put test values there without telling the user. Keys and migrations are in `store.js` (old `promptsSettings` is copied into `actions` and kept).
+- Windows use `nodeIntegration: true, contextIsolation: false` (renderers `require('electron')`); no preload scripts. Windows draw their own title bar (`titleBarStyle: 'hidden'`, `-webkit-app-region: drag`); keep `trafficLightPosition` in sync with the title bar height.
+- The Settings, translation and result windows are single instances (focused, not recreated, on a second open).
+- To preview a window in a browser, serve a copy of `ui/` with a stub `window.require = () => ({ipcRenderer})` that answers the `invoke` channels with sample data.
+- `translater.js` is dead code; `electron-rebuild` devDependency is unused.
 - `npm audit` reports ~30 vulnerabilities in dev/build deps (not reviewed).
 
 ## Packaging gotchas
 
-- `build.files` in `package.json` whitelists packaged files: root `*.js`, `*.html`, `*.png`, `tray*Template*.png`, and only `electron-store`, `axios`, `bootstrap` from `node_modules` (their deps are collected automatically). **A new runtime dependency must be added there.** `*.md` is excluded.
+- `build.files` in `package.json` whitelists packaged files: root `*.js`, `*.html`, `*.png`, `tray*Template*.png`, `ui/**/*`, and only `electron-store` and `axios` from `node_modules` (their deps are collected automatically). **A new runtime dependency or a new folder must be added there.** `*.md` is excluded.
 - `mac.identity: "-"` is required: without it electron-builder 26 skips signing and leaves a broken signature. Ad-hoc + hardened runtime needs `cs.disable-library-validation` in `build/entitlements.mac.plist` (tracked despite `build/` in `.gitignore`).
 - `mac.extendInfo` must keep `NSAppleEventsUsageDescription` (System Events prompt) and `LSUIElement`.
 - Ad-hoc signatures change every build, so macOS ties Accessibility to the build's cdhash: after installing a new build the user must remove and re-add **Rekey** in Accessibility (README → "After installing a new build"). A stable self-signed signing identity would fix this — proposed, not decided.

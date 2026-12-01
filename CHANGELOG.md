@@ -1,8 +1,8 @@
 # Changelog
 
-Notable changes to Rekey (formerly GPT Translator). Newest first. The app version in `package.json` is still `1.0.0`, so entries are dated.
+Notable changes to Rekey (formerly GPT Translator). Newest first. Released versions are headed with their number; entries before 1.0.0 are dated.
 
-## 2026-12-01 — AI providers
+## 1.1.0 — 2026-12-01
 
 ### Added
 
@@ -13,8 +13,6 @@ Notable changes to Rekey (formerly GPT Translator). Newest first. The app versio
 ### Changed
 
 - Existing settings keep working: the OpenAI key and the chosen OpenAI model are picked up as they are.
-
-## 2026-12-01 — after 1.0.0
 
 ### Fixed
 

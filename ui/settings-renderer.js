@@ -161,13 +161,23 @@ function createRecorder(container, {labelledBy, narrow, onChange}) {
     };
 }
 
-// Who already uses this shortcut (inside Rekey)?
+// Who already uses this shortcut (inside Rekey)? `except` is the id of the one being changed:
+// an action id, 'translator', 'switchPrev' or 'switchNext'.
 function shortcutOwner(accelerator, except) {
     const wanted = normalizeAccelerator(accelerator);
     if (!wanted) return null;
     const action = actions.find(a => a.id !== except && normalizeAccelerator(a.shortcut) === wanted);
     if (action) return '“' + action.name + '”';
-    if (except !== 'translator' && normalizeAccelerator(data.translator.shortcut) === wanted) return 'the translation window';
+    const others = {
+        translator: 'the translation window shortcut',
+        switchPrev: 'Previous language',
+        switchNext: 'Next language'
+    };
+    for (const [id, label] of Object.entries(others)) {
+        if (id !== except && normalizeAccelerator(data.translator[id === 'translator' ? 'shortcut' : id]) === wanted) {
+            return label;
+        }
+    }
     return null;
 }
 
@@ -590,6 +600,26 @@ function initTranslator() {
         }
     });
     translatorRecorder.set(data.translator.shortcut);
+
+    // Previous / next language inside the translation window (not global shortcuts)
+    for (const [id, labelledBy] of [['switchPrev', 'lbl-prev'], ['switchNext', 'lbl-next']]) {
+        const recorder = createRecorder($(id === 'switchPrev' ? 'trPrev' : 'trNext'), {
+            labelledBy,
+            narrow: true,
+            onChange: async accelerator => {
+                const owner = shortcutOwner(accelerator, id);
+                if (owner) {
+                    $('trWarning').textContent = symbolsText(accelerator) + ' is already used by ' + owner + '.';
+                    $('trWarning').hidden = false;
+                    return false;
+                }
+                $('trWarning').hidden = true;
+                await saveTranslator({[id]: accelerator});
+                return true;
+            }
+        });
+        recorder.set(data.translator[id]);
+    }
 
     $('trPrompt').addEventListener('input', saveTranslatorPromptSoon);
     $('trPrompt').addEventListener('blur', () => saveTranslatorPromptSoon.flush());

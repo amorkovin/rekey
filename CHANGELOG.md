@@ -2,6 +2,12 @@
 
 Notable changes to Rekey (formerly GPT Translator). Newest first. The app version in `package.json` is still `1.0.0`, so entries are dated.
 
+## 2026-12-01 — language switch keys
+
+### Changed
+
+- The translation window switches languages with `⌘←` / `⌘→` instead of `⌥↑` / `⌥↓`. Both keys can be changed (or cleared) in **Settings → Translator** → Previous language / Next language.
+
 ## 2026-12-01 — redesign
 
 New look from the design mockups, plus the features they show.

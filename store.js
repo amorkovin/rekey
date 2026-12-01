@@ -3,7 +3,7 @@
 import {app, safeStorage} from 'electron';
 import Store from 'electron-store';
 import {randomUUID} from 'crypto';
-import {DEFAULT_MODEL, getDefaultValues} from './default-values.js';
+import {DEFAULT_MODEL, DEFAULT_SWITCH_LANGUAGE, getDefaultValues} from './default-values.js';
 
 export const store = new Store();
 
@@ -16,7 +16,8 @@ const GENERAL_DEFAULTS = {
     playSound: false
 };
 
-const EMPTY_TRANSLATOR = {shortcut: '', languages: [], prompt: '', selectedLanguage: ''};
+// Keys missing in older settings files get these values ('' stored by the user means "no shortcut")
+const EMPTY_TRANSLATOR = {shortcut: '', languages: [], prompt: '', selectedLanguage: '', ...DEFAULT_SWITCH_LANGUAGE};
 
 // ---------- General ----------
 

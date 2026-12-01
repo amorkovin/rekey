@@ -3,6 +3,9 @@ export const DEFAULT_MODEL = 'gpt-4o-mini';
 // Shown in the model picker when the list can't be fetched from OpenAI (no key, offline).
 export const FALLBACK_MODELS = ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'];
 
+// Translation window: previous / next language (window-local keys, not global shortcuts)
+export const DEFAULT_SWITCH_LANGUAGE = {switchPrev: 'Command+Left', switchNext: 'Command+Right'};
+
 export const DEFAULT_TRANSLATOR_PROMPT =
     'Translate the following text to %lang% language and return only the translation. Text to translate: %text%';
 
@@ -56,7 +59,8 @@ export function getDefaultValues(type) {
             shortcut: 'Control+Shift+T',
             languages: ['English', 'Ukrainian', 'Russian'],
             prompt: DEFAULT_TRANSLATOR_PROMPT,
-            selectedLanguage: 'English'
+            selectedLanguage: 'English',
+            ...DEFAULT_SWITCH_LANGUAGE
         };
     }
 }

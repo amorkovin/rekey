@@ -154,7 +154,7 @@ ipcMain.handle('settings:save-actions', (event, actions) => {
 
 ipcMain.handle('settings:save-translator', (event, patch) => {
     const allowed = {};
-    for (const key of ['shortcut', 'languages', 'prompt']) {
+    for (const key of ['shortcut', 'languages', 'prompt', 'switchPrev', 'switchNext']) {
         if (key in patch) allowed[key] = patch[key];
     }
     const prefs = setTranslatorPrefs(allowed);

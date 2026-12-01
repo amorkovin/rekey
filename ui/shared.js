@@ -95,6 +95,18 @@
         return {accelerator: [...mods, key].join('+')};
     }
 
+    // Does a keydown event match an accelerator exactly (same modifiers, same physical key)?
+    // Used for keys handled inside a window, e.g. switching languages in the translation window.
+    function matchesAccelerator(event, accelerator) {
+        const {mods, key} = parseAccelerator(accelerator);
+        if (!key) return false;
+        return event.ctrlKey === mods.includes('Control') &&
+            event.altKey === mods.includes('Alt') &&
+            event.shiftKey === mods.includes('Shift') &&
+            event.metaKey === mods.includes('Command') &&
+            keyFromCode(event.code).toLowerCase() === key.toLowerCase();
+    }
+
     // <span class="keys"><span class="kbd">⌃</span>…</span>
     function keyCaps(accelerator, className = '') {
         const wrap = document.createElement('span');
@@ -153,6 +165,6 @@
 
     window.Rekey = {
         parseAccelerator, normalizeAccelerator, acceleratorSymbols, acceleratorLabel,
-        acceleratorFromEvent, keyCaps, el, debounce
+        acceleratorFromEvent, matchesAccelerator, keyCaps, el, debounce
     };
 })();

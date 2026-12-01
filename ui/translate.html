@@ -28,7 +28,7 @@
         .copy:disabled { opacity: .5; }
         .copy .hint { color: var(--result-action); opacity: .75; font-weight: 400; padding-left: 4px; }
         .lang-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-        .switch-hint { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+        .switch-hint { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-3); white-space: nowrap; }
         .footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
         .working { display: inline-flex; align-items: center; gap: 8px; color: var(--text-3); }
         @keyframes flash { 50% { box-shadow: 0 0 0 3px var(--result-border); } }
@@ -51,10 +51,7 @@
 
         <div class="lang-row">
             <div class="segmented lg" role="radiogroup" aria-label="Translate to" id="langs"></div>
-            <span class="switch-hint" aria-label="Option Up or Option Down switches the language">
-                <span class="kbd sm" aria-hidden="true">⌥</span><span class="kbd sm" aria-hidden="true">↑</span><span class="kbd sm" aria-hidden="true">↓</span>
-                <span style="padding-left: 3px" aria-hidden="true">switch</span>
-            </span>
+            <span class="switch-hint" id="switchHint"></span>
         </div>
 
         <div class="pane result">
@@ -89,6 +86,7 @@
 
     let languages = [];
     let selected = '';
+    let switchKeys = {prev: '', next: ''}; // accelerators from Settings → Translator
     let translation = '';      // last successful translation
     let translatedFor = null;  // {text, language} it belongs to
     let requestId = 0;
@@ -226,10 +224,10 @@
         } else if (event.metaKey && event.key === 'Enter') {
             event.preventDefault();
             translate();
-        } else if (event.altKey && !event.metaKey && event.key === 'ArrowUp') {
+        } else if (Rekey.matchesAccelerator(event, switchKeys.prev)) {
             event.preventDefault();
             stepLanguage(-1);
-        } else if (event.altKey && !event.metaKey && event.key === 'ArrowDown') {
+        } else if (Rekey.matchesAccelerator(event, switchKeys.next)) {
             event.preventDefault();
             stepLanguage(1);
         } else if (event.metaKey && event.altKey && event.code === 'KeyC') {
@@ -261,7 +259,20 @@
 
     window.addEventListener('beforeunload', () => speakSrc.stop());
 
+    // "⌘← ⌘→ switch" next to the language buttons
+    function applySwitchKeys(prefs) {
+        switchKeys = {prev: prefs.switchPrev || '', next: prefs.switchNext || ''};
+        const hint = document.getElementById('switchHint');
+        hint.textContent = '';
+        const parts = [switchKeys.prev, switchKeys.next].filter(Boolean);
+        hint.hidden = !parts.length;
+        parts.forEach(accelerator => hint.appendChild(Rekey.keyCaps(accelerator, 'sm')));
+        hint.appendChild(el('span', {style: 'padding-left: 3px', 'aria-hidden': 'true', text: 'switch'}));
+        hint.setAttribute('aria-label', parts.map(Rekey.acceleratorLabel).join(' or ') + ' switches the language');
+    }
+
     const prefsReady = ipcRenderer.invoke('translator:get').then(prefs => {
+        applySwitchKeys(prefs);
         languages = prefs.languages || [];
         selected = languages.includes(prefs.selectedLanguage) ? prefs.selectedLanguage : (languages[0] || '');
         renderLanguages();
@@ -270,6 +281,7 @@
     // The language list may change in Settings while this window is open
     window.addEventListener('focus', () => {
         ipcRenderer.invoke('translator:get').then(prefs => {
+            applySwitchKeys(prefs);
             languages = prefs.languages || [];
             if (!languages.includes(selected)) selected = languages[0] || '';
             renderLanguages();

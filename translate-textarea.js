@@ -87,7 +87,12 @@ export async function openTranslateWindow({grabSelection = false} = {}) {
 
 ipcMain.handle('translator:get', () => {
     const prefs = getTranslatorPrefs();
-    return {languages: prefs.languages, selectedLanguage: prefs.selectedLanguage};
+    return {
+        languages: prefs.languages,
+        selectedLanguage: prefs.selectedLanguage,
+        switchPrev: prefs.switchPrev,
+        switchNext: prefs.switchNext
+    };
 });
 
 ipcMain.on('translator:select-language', (event, selectedLanguage) => {

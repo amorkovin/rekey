@@ -2,6 +2,12 @@
 
 Notable changes to Rekey (formerly GPT Translator). Newest first. The app version in `package.json` is still `1.0.0`, so entries are dated.
 
+## 2026-12-01 — after 1.0.0
+
+### Fixed
+
+- The speak button in the "Show in window" result window was always disabled.
+
 ## 2026-12-01 — language switch keys
 
 ### Changed

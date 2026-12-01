@@ -48,6 +48,7 @@
         document.title = title || 'Rekey';
         textEl.textContent = text || '';
         document.getElementById('copyLabel').textContent = 'Copy';
+        speaker.refresh(); // the speak button was created before the text arrived
     }
 
     ipcRenderer.invoke('result:get').then(render);

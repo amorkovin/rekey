@@ -59,6 +59,7 @@ npm run dist   # build dmg/zip into dist/ (ad-hoc signed)
 ## Releases and screenshots
 
 - Builds are published as GitHub Releases (`amorkovin/rekey`, README links `releases/latest`). Tag `v<version>` = `version` in `package.json` (bump it for every new release). Upload only `Rekey-<v>-arm64.dmg`, `Rekey-<v>.dmg` (Intel), `Rekey-<v>-arm64-mac.zip`, `Rekey-<v>-mac.zip` from `dist/` (`gh release create v<v> --target master …`); blockmaps and `latest-mac.yml` are for auto-update, which Rekey doesn't have. Build from a committed tree so the tag matches the binaries. Creating a release is outward-facing — only when the user asks.
+- Release notes start with a Download table with direct links to each file (`releases/download/v<v>/<file>`), not just file names: the asset list is at the bottom of the page, and the owner wants the download right at the top. Copy the layout from the v1.0.0 release notes.
 - The repo is public (since 2026-12-01): anything pushed to `master`, tags and release notes are visible to everyone.
 - README screenshots in `docs/screenshots/` are rendered by `scripts/screenshots/render.sh` (headless Chrome + `stub.js` with sample data, light and dark). Re-run it after visible UI changes; `hero.html` is a mock document window around the real `indicator.html`.
 

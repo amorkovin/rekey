@@ -44,6 +44,7 @@ frame() { echo "$BASE/frame.html?w=$1&h=$2&tl=$3&src=$(enc "$4")"; }
 shot hero                "$BASE/hero.html" 1032 340
 shot actions             "$(frame 760 560 9 'ui/settings.html?tab=actions&action=Fix grammar&blur=1')" 840 630
 shot general             "$(frame 760 560 9 'ui/settings.html?tab=general&blur=1')" 840 630
+shot providers           "$(frame 760 560 9 'ui/settings.html?tab=general&provider=anthropic&blur=1')" 840 630
 shot translator-settings "$(frame 760 560 9 'ui/settings.html?tab=translator&blur=1')" 840 630
 shot translate           "$(frame 640 560 13 'ui/translate.html?fill=1')" 720 630
 shot result              "$(frame 560 400 13 'ui/result.html')" 640 470

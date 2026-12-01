@@ -9,11 +9,12 @@
         {id: 'google', name: 'Google (Gemini)', shortName: 'Google', defaultModel: 'gemini-3.5-flash-lite', models: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'], keyPlaceholder: 'AIza…', keyUrl: 'https://aistudio.google.com/apikey'},
         {id: 'deepseek', name: 'DeepSeek', defaultModel: 'deepseek-flash', models: ['deepseek-flash', 'deepseek-v4-pro'], keyPlaceholder: 'sk-…', keyUrl: 'https://platform.deepseek.com/api_keys'}
     ];
-    // ?provider=<id> picks the provider shown in General; only OpenAI has a saved key in the samples
+    // ?provider=<id> picks the provider shown in General; only that provider has a saved key in the samples
     let provider = params.get('provider') || 'openai';
+    const keyed = provider;
     const providerState = id => {
         const p = PROVIDERS.find(item => item.id === id);
-        return {provider: id, model: p.defaultModel, models: p.models, apiKey: id === 'openai' ? {hasKey: true, last4: 'k3Qa'} : {hasKey: false, last4: ''}};
+        return {provider: id, model: p.defaultModel, models: p.models, apiKey: id === keyed ? {hasKey: true, last4: 'k3Qa'} : {hasKey: false, last4: ''}};
     };
     const actions = [
         {id: 'a1', name: 'Fix grammar', shortcut: 'Control+Alt+Shift+G', mode: 'replace', enabled: true,

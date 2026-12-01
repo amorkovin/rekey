@@ -22,6 +22,26 @@
 - **A translation window too.** `⌃⇧T` opens it with the selected text already translated.
 - **Your provider, your key, your model.** Pick OpenAI, Anthropic (Claude), Google (Gemini) or DeepSeek, bring your own API key (stored encrypted in the macOS Keychain) and type any model id — each provider starts with a fast, cheap default.
 
+## Supported AI providers
+
+Rekey talks to the provider's API directly with your own key. Supported providers:
+
+| Provider | Default model | Get an API key |
+|---|---|---|
+| **OpenAI** | `gpt-4o-mini` | [platform.openai.com](https://platform.openai.com/api-keys) |
+| **Anthropic (Claude)** | `claude-haiku-5-5` | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| **Google (Gemini)** | `gemini-3.5-flash-lite` | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| **DeepSeek** | `deepseek-flash` (thinking turned off for speed) | [platform.deepseek.com](https://platform.deepseek.com/api_keys) |
+
+Choose the provider in **Settings → General**, paste its key and, if you like, type another model id. The defaults are fast and cheap models that suit short text edits. Each provider keeps its own key (encrypted in the macOS Keychain) and its own model, so you can switch between them at any time. Model ids change often: the **Model** field suggests the models your key can use, and clearing it brings back the default. The selected text is sent only to the provider chosen there, straight from your Mac.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/providers-dark.png">
+    <img src="docs/screenshots/providers-light.png" alt="Settings → General with Anthropic (Claude) selected as the provider, its API key connected and the claude-haiku-5-5 model" width="640">
+  </picture>
+</p>
+
 ## Install
 
 1. Download the `.dmg` from the [latest release](https://github.com/amorkovin/rekey/releases/latest): `Rekey-<version>-arm64.dmg` for Apple Silicon (M1 and later), `Rekey-<version>.dmg` for Intel. A `.zip` of the same app is there too.
@@ -36,16 +56,7 @@
 4. A welcome window walks through the setup: pick a provider and paste its API key ([OpenAI](https://platform.openai.com/api-keys), [Anthropic](https://console.anthropic.com/settings/keys), [Google AI Studio](https://aistudio.google.com/apikey) or [DeepSeek](https://platform.deepseek.com/api_keys)), then allow Accessibility (see [macOS permissions](#macos-permissions)).
 5. Select some text in TextEdit and press `⌃⌥⇧G`. On first use macOS asks whether Rekey may control **System Events** — allow it.
 
-You need an API account with credits at one of the providers; requests are billed by that provider to your key. The selected text is sent only to the provider chosen in **Settings → General**, straight from your Mac.
-
-| Provider | Default model |
-|---|---|
-| OpenAI | `gpt-4o-mini` |
-| Anthropic (Claude) | `claude-haiku-5-5` |
-| Google (Gemini) | `gemini-3.5-flash-lite` |
-| DeepSeek | `deepseek-flash` (thinking turned off for speed) |
-
-Model ids change often: type another one in the **Model** field (suggestions come from the provider's own list once the key works); clear the field to go back to the default.
+You need an API account with credits at one of the [supported providers](#supported-ai-providers); requests are billed by that provider to your key.
 
 To build the app yourself, see [Development](#development).
 

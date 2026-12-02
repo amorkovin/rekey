@@ -8,7 +8,7 @@ Rekey (formerly GPT Translator): a personal macOS menu-bar Electron app. **Actio
 
 ## Decisions
 
-- **Superseded by the native Swift app** (`../rekey-swift`, Rekey 2.0.0, 2026-12-02, same bundle id `com.andreymorkovin.rekey`). This Electron app (1.1.0) is the port baseline (`0355a8c`) and is no longer developed; new work goes to the Swift repo. (Earlier decision, now reversed: stay on Electron and reject a Swift rewrite.)
+- **Superseded by the native Swift app** (`../rekey-swift`, Rekey 2.0.0, 2026-12-02, same bundle id `com.andreymorkovin.rekey`). This Electron app (1.1.0) is the port baseline (`0355a8c`); the READMEs of both repos link to each other. (Earlier decision, now reversed: stay on Electron and reject a Swift rewrite.)
 - Keep it simple: vanilla JS + plain CSS, no bundler or framework. (Bootstrap was dropped in the 2026-12-01 redesign.)
 
 ## Commands

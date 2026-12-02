@@ -14,6 +14,8 @@
   &nbsp;·&nbsp; Apple Silicon and Intel &nbsp;·&nbsp; macOS 13 or later
 </p>
 
+> **There are two Rekeys.** This repository is the original Electron app (1.x). [**amorkovin/rekey-swift**](https://github.com/amorkovin/rekey-swift) is the native Swift rewrite (2.0): the same actions, translation window and providers in a much smaller app that needs only the Accessibility permission (Apple Silicon, macOS 14 or later). Your settings carry over from this app; API keys are entered again.
+
 - **Works everywhere you type.** Mail, Slack, Notes, the browser, your IDE — if you can select text there, Rekey can rewrite it.
 - **Fully flexible.** An action is just a name, a shortcut and a prompt you write yourself, in any language. Fix grammar, simplify, translate, make it polite, turn notes into a bullet list, check your English and explain the mistakes — whatever you can describe, Rekey can do on a hotkey. See [an example](#example-your-own-english-checker).
 - **Three ways to get the answer.** Replace the selection (undo with `⌘Z`), copy it to the clipboard, or show it in a small window.
